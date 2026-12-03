@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useMe } from '../hooks/useAuth';
-import { Skeleton } from './Feedback';
+import { RouteFallback } from '../ui/RouteFallback';
 
 export function AuthGuard({
   children,
@@ -16,23 +16,7 @@ export function AuthGuard({
   const { data: me, isLoading, error } = useMe();
 
   if (isLoading) {
-    return (
-      <div
-        style={{
-          minHeight: '100vh',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: 24,
-        }}
-      >
-        <div style={{ width: 320, display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <Skeleton height={24} width="60%" />
-          <Skeleton height={16} />
-          <Skeleton height={16} width="80%" />
-        </div>
-      </div>
-    );
+    return <RouteFallback />;
   }
 
   if (error || !me) {

@@ -1,14 +1,41 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ComponentProps } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, Eye, EyeOff, ShieldAlert, Terminal } from 'lucide-react';
+import { AlertCircle, Check, CheckCircle2, Eye, EyeOff, ShieldAlert } from 'lucide-react';
 import { api, ApiClientError } from '../lib/api';
 import { ME_QUERY_KEY, useMe } from '../hooks/useAuth';
-import { Button, IconButton } from '../components/Button';
+import { BrandMark, Button, Field, IconButton, Input } from '../ui';
+import { ThemeMenuButton } from '../components/ThemeToggle';
 import { toast } from '../components/ToastProvider';
 
-function passwordStrength(pw: string): { score: number; label: string; color: string } {
-  if (!pw) return { score: 0, label: '', color: 'var(--surface-3)' };
+function PasswordInput({
+  id,
+  ...props
+}: Omit<ComponentProps<typeof Input>, 'type' | 'trailing'> & { id: string }) {
+  const [visible, setVisible] = useState(false);
+  const Icon = visible ? EyeOff : Eye;
+  return (
+    <Input
+      {...props}
+      id={id}
+      type={visible ? 'text' : 'password'}
+      surface="card"
+      trailing={
+        <IconButton
+          size="sm"
+          aria-label={visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+          aria-controls={id}
+          onClick={() => setVisible((showing) => !showing)}
+        >
+          <Icon size={15} strokeWidth={1.75} aria-hidden />
+        </IconButton>
+      }
+    />
+  );
+}
+
+function passwordStrength(pw: string): { score: number; label: string } {
+  if (!pw) return { score: 0, label: '' };
   let score = 0;
   if (pw.length >= 8) score++;
   if (pw.length >= 12) score++;
@@ -16,10 +43,10 @@ function passwordStrength(pw: string): { score: number; label: string; color: st
   if (/\d/.test(pw) && /[^a-zA-Z0-9]/.test(pw)) score++;
   score = Math.min(4, Math.max(1, score));
 
-  if (score <= 1) return { score: 1, label: 'Yếu', color: 'var(--bad)' };
-  if (score === 2) return { score: 2, label: 'Trung bình', color: 'var(--warn)' };
-  if (score === 3) return { score: 3, label: 'Khá mạnh', color: 'var(--link)' };
-  return { score: 4, label: 'Mạnh', color: 'var(--ok)' };
+  if (score <= 1) return { score: 1, label: 'Yếu' };
+  if (score === 2) return { score: 2, label: 'Trung bình' };
+  if (score === 3) return { score: 3, label: 'Khá mạnh' };
+  return { score: 4, label: 'Mạnh' };
 }
 
 export function FirstLoginPage() {
@@ -31,7 +58,6 @@ export function FirstLoginPage() {
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [showNew, setShowNew] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -69,9 +95,7 @@ export function FirstLoginPage() {
       setStep('profile');
     } catch (err) {
       setError(
-        err instanceof ApiClientError
-          ? err.message
-          : 'Không thể đổi mật khẩu. Vui lòng thử lại.',
+        err instanceof ApiClientError ? err.message : 'Không thể đổi mật khẩu. Vui lòng thử lại.',
       );
     } finally {
       setSubmitting(false);
@@ -90,201 +114,161 @@ export function FirstLoginPage() {
       queryClient.setQueryData(ME_QUERY_KEY, updated);
       navigate('/problems', { replace: true });
     } catch (err) {
-      setError(
-        err instanceof ApiClientError
-          ? err.message
-          : 'Không thể lưu thông tin.',
-      );
+      setError(err instanceof ApiClientError ? err.message : 'Không thể lưu thông tin.');
     } finally {
       setSubmitting(false);
     }
   };
 
+  const isPasswordStep = step === 'password';
+
   return (
-    <div className="auth-page">
-      <div className="auth-card">
-        <div className="auth-header">
-          <div className="auth-logo">
-            <span className="brand-mark" aria-hidden="true">
-              <Terminal size={16} strokeWidth={2} />
-            </span>
-            <span>MATLAB Lab</span>
-          </div>
-          <p className="auth-subtitle">
-            {step === 'password'
-              ? 'Đổi mật khẩu lần đăng nhập đầu tiên'
-              : 'Thiết lập nhanh tài khoản (tùy chọn)'}
-          </p>
-        </div>
-
-        {step === 'password' ? (
-          <form onSubmit={handlePasswordSubmit} className="auth-form">
-            <div className="alert alert-info">
-              <ShieldAlert size={16} strokeWidth={1.75} style={{ flexShrink: 0, marginTop: 2 }} />
-              <span>
-                Tài khoản của bạn đang dùng mật khẩu tạm. Hãy đặt mật khẩu mới để bắt đầu luyện tập.
+    <main className="auth-layout first-login-layout surface-grid">
+      <div className="auth-theme">
+        <ThemeMenuButton />
+      </div>
+      <div className="first-login-content">
+        <BrandMark variant="wordmark" aria-label="MATLAB Lab" />
+        <section className="auth-panel first-login-panel" aria-labelledby="first-login-heading">
+          <ol className="auth-steps" aria-label="Các bước thiết lập tài khoản">
+            <li aria-current={isPasswordStep ? 'step' : undefined} data-complete={!isPasswordStep}>
+              <span className="auth-step-number" aria-hidden>
+                {isPasswordStep ? '1' : <Check size={12} strokeWidth={2} />}
               </span>
-            </div>
+              Đổi mật khẩu
+              {!isPasswordStep && <span className="sr-only"> (đã hoàn thành)</span>}
+            </li>
+            <li aria-current={!isPasswordStep ? 'step' : undefined}>
+              <span className="auth-step-number" aria-hidden>
+                2
+              </span>
+              Hồ sơ
+            </li>
+          </ol>
+          <header className="auth-heading">
+            <h1 id="first-login-heading">
+              {isPasswordStep
+                ? 'Đổi mật khẩu lần đăng nhập đầu tiên'
+                : 'Thiết lập nhanh tài khoản (tùy chọn)'}
+            </h1>
+          </header>
 
-            {error && (
-              <div className="alert alert-bad" role="alert">
-                {error}
-              </div>
-            )}
-
-            <div className="field">
-              <label className="field-label" htmlFor="fl-old">
-                Mật khẩu tạm hiện tại
-              </label>
-              <input
-                id="fl-old"
-                type="password"
-                className="input"
-                value={oldPassword}
-                onChange={(e) => setOldPassword(e.target.value)}
-                required
-                autoFocus
-              />
-            </div>
-
-            <div className="field">
-              <label className="field-label" htmlFor="fl-new">
-                Mật khẩu mới
-              </label>
-              <div className="input-wrap">
-                <input
-                  id="fl-new"
-                  type={showNew ? 'text' : 'password'}
-                  className="input input-with-trailing"
-                  placeholder="Tối thiểu 8 ký tự"
-                  minLength={8}
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  required
-                />
-                <span className="input-trailing">
-                  <IconButton
-                    size="sm"
-                    aria-label={showNew ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                    onClick={() => setShowNew((v) => !v)}
-                  >
-                    {showNew ? (
-                      <EyeOff size={15} strokeWidth={1.75} />
-                    ) : (
-                      <Eye size={15} strokeWidth={1.75} />
-                    )}
-                  </IconButton>
+          {isPasswordStep ? (
+            <form onSubmit={handlePasswordSubmit} className="auth-fields">
+              <div className="ui-alert">
+                <ShieldAlert size={16} strokeWidth={1.75} aria-hidden />
+                <span>
+                  Tài khoản của bạn đang dùng mật khẩu tạm. Hãy đặt mật khẩu mới để bắt đầu luyện
+                  tập.
                 </span>
               </div>
-              {newPassword && (
-                <div>
-                  <div className="strength-bar">
-                    {[1, 2, 3, 4].map((n) => (
-                      <div
-                        key={n}
-                        className="strength-segment"
-                        style={{
-                          backgroundColor:
-                            n <= strength.score ? strength.color : undefined,
-                        }}
-                      />
-                    ))}
+              {error && <FirstLoginError message={error} />}
+
+              <Field htmlFor="fl-old" label="Mật khẩu tạm hiện tại">
+                <PasswordInput
+                  id="fl-old"
+                  autoComplete="current-password"
+                  value={oldPassword}
+                  onChange={(e) => setOldPassword(e.target.value)}
+                  required
+                  autoFocus
+                />
+              </Field>
+
+              <div className="auth-password-strength">
+                <Field htmlFor="fl-new" label="Mật khẩu mới">
+                  <PasswordInput
+                    id="fl-new"
+                    autoComplete="new-password"
+                    placeholder="Tối thiểu 8 ký tự"
+                    minLength={8}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    aria-describedby={newPassword ? 'fl-strength-label' : undefined}
+                    required
+                  />
+                </Field>
+                {newPassword && (
+                  <div className="auth-strength" data-score={strength.score}>
+                    <div className="strength-bar" aria-hidden>
+                      {[1, 2, 3, 4].map((n) => (
+                        <span key={n} data-filled={n <= strength.score} />
+                      ))}
+                    </div>
+                    <div id="fl-strength-label">Độ mạnh: {strength.label}</div>
                   </div>
-                  <div
-                    className="field-hint"
-                    style={{ color: strength.color, marginTop: 4 }}
-                  >
-                    Độ mạnh: {strength.label}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="field">
-              <label className="field-label" htmlFor="fl-confirm">
-                Xác nhận mật khẩu mới
-              </label>
-              <input
-                id="fl-confirm"
-                type="password"
-                className="input"
-                minLength={8}
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                required
-              />
-            </div>
-
-            <Button
-              type="submit"
-              variant="primary"
-              loading={submitting}
-              style={{ width: '100%' }}
-            >
-              Đặt mật khẩu và tiếp tục
-            </Button>
-          </form>
-        ) : (
-          <form onSubmit={handleProfileSubmit} className="auth-form">
-            <div className="alert alert-ok">
-              <CheckCircle2 size={16} strokeWidth={1.75} style={{ flexShrink: 0, marginTop: 2 }} />
-              <span>Mật khẩu đã được cập nhật thành công.</span>
-            </div>
-
-            {error && (
-              <div className="alert alert-bad" role="alert">
-                {error}
+                )}
               </div>
-            )}
 
-            <div className="field">
-              <label className="field-label" htmlFor="fl-name">
-                Tên hiển thị
-              </label>
-              <input
-                id="fl-name"
-                type="text"
-                className="input"
-                placeholder="Ví dụ: Quốc Huy"
-                maxLength={100}
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-              />
-            </div>
+              <Field htmlFor="fl-confirm" label="Xác nhận mật khẩu mới">
+                <Input
+                  id="fl-confirm"
+                  type="password"
+                  surface="card"
+                  autoComplete="new-password"
+                  minLength={8}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  required
+                />
+              </Field>
 
-            <div className="field">
-              <label className="field-label" htmlFor="fl-exam">
-                Ngày thi cuối kỳ (tùy chọn)
-              </label>
-              <input
-                id="fl-exam"
-                type="date"
-                className="input"
-                value={examDate}
-                onChange={(e) => setExamDate(e.target.value)}
-              />
-            </div>
-
-            <div style={{ display: 'flex', gap: 8 }}>
-              <Button
-                variant="ghost"
-                style={{ flex: 1 }}
-                onClick={() => navigate('/problems', { replace: true })}
-              >
-                Bỏ qua
+              <Button type="submit" variant="primary" loading={submitting}>
+                Đặt mật khẩu và tiếp tục
               </Button>
-              <Button
-                type="submit"
-                variant="primary"
-                loading={submitting}
-                style={{ flex: 1 }}
-              >
-                Bắt đầu luyện tập
-              </Button>
-            </div>
-          </form>
-        )}
+            </form>
+          ) : (
+            <form onSubmit={handleProfileSubmit} className="auth-fields">
+              <div className="ui-alert" data-variant="ok" role="status">
+                <CheckCircle2 size={16} strokeWidth={1.75} aria-hidden />
+                <span>Mật khẩu đã được cập nhật thành công.</span>
+              </div>
+              {error && <FirstLoginError message={error} />}
+
+              <Field htmlFor="fl-name" label="Tên hiển thị">
+                <Input
+                  id="fl-name"
+                  type="text"
+                  surface="card"
+                  placeholder="Ví dụ: Quốc Huy"
+                  maxLength={100}
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  autoFocus
+                />
+              </Field>
+
+              <Field htmlFor="fl-exam" label="Ngày thi cuối kỳ (tùy chọn)">
+                <Input
+                  id="fl-exam"
+                  type="date"
+                  surface="card"
+                  value={examDate}
+                  onChange={(e) => setExamDate(e.target.value)}
+                />
+              </Field>
+
+              <div className="auth-actions">
+                <Button variant="ghost" onClick={() => navigate('/problems', { replace: true })}>
+                  Bỏ qua
+                </Button>
+                <Button type="submit" variant="primary" loading={submitting}>
+                  Bắt đầu luyện tập
+                </Button>
+              </div>
+            </form>
+          )}
+        </section>
       </div>
+    </main>
+  );
+}
+
+function FirstLoginError({ message }: { message: string }) {
+  return (
+    <div className="ui-alert alert alert-bad" data-variant="bad" role="alert">
+      <AlertCircle size={16} strokeWidth={1.75} aria-hidden />
+      <span>{message}</span>
     </div>
   );
 }

@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { Eye, EyeOff, Terminal } from 'lucide-react';
+import { AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { api, ApiClientError } from '../lib/api';
 import { ME_QUERY_KEY, useMe } from '../hooks/useAuth';
-import { Button, IconButton } from '../components/Button';
+import { BrandMark, Button, Field, IconButton, Illustration, Input } from '../ui';
 import { ThemeMenuButton } from '../components/ThemeToggle';
 
 function sanitizeNext(next: string | null): string {
@@ -63,113 +63,109 @@ export function LoginPage() {
     }
   };
 
+  const PasswordIcon = showPassword ? EyeOff : Eye;
+
   return (
-    <div className="auth-page">
-      <div style={{ position: 'fixed', top: 16, right: 16 }}>
+    <main className="auth-layout login-layout surface-grid">
+      <div className="auth-theme">
         <ThemeMenuButton />
       </div>
 
-      <div className="auth-card">
-        <div className="auth-header">
-          <div className="auth-logo">
-            <span className="brand-mark" aria-hidden="true">
-              <Terminal size={16} strokeWidth={2} />
-            </span>
-            <span>MATLAB Lab</span>
+      <section className="login-specimen" aria-labelledby="login-specimen-title">
+        <div className="login-specimen-content">
+          <BrandMark variant="wordmark" aria-label="MATLAB Lab" />
+          <h2 id="login-specimen-title">Luyện MATLAB ôn thi cuối kỳ</h2>
+          <Illustration name="login-hero" className="login-hero" aria-hidden />
+          <div className="login-specimen-details">
+            <h3>Môi trường thực hành</h3>
+            <ul>
+              <li>Chạy lệnh MATLAB và xem đồ thị trực tiếp trên trình duyệt</li>
+              <li>Chấm bài tự động theo từng tiêu chí và điểm thành phần</li>
+              <li>Gợi ý 3 nấc theo tiến độ và lời giải mẫu chi tiết</li>
+            </ul>
           </div>
-          <p className="auth-subtitle">Luyện MATLAB ôn thi cuối kỳ</p>
         </div>
+        <p className="auth-disclaimer login-specimen-footer">
+          Dự án học tập phi lợi nhuận, không liên kết với MathWorks.
+        </p>
+      </section>
 
-        <form onSubmit={handleSubmit} className="auth-form">
-          {error && (
-            <div className="alert alert-bad" role="alert">
-              {error}
-            </div>
-          )}
+      <div className="login-form-area">
+        <section className="auth-panel login-panel" aria-labelledby="login-heading">
+          <header className="auth-heading">
+            <h1 id="login-heading">Đăng nhập</h1>
+            <p>Sử dụng tài khoản do giảng viên hoặc quản trị viên cấp.</p>
+          </header>
 
-          <div className="field">
-            <label className="field-label" htmlFor="login-username">
-              Tên đăng nhập
-            </label>
-            <input
-              id="login-username"
-              type="text"
-              className="input"
-              placeholder="Ví dụ: 25125053"
-              autoComplete="username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              required
-              autoFocus
-            />
-          </div>
+          <form onSubmit={handleSubmit} className="auth-fields">
+            {error && (
+              <div className="ui-alert alert alert-bad" data-variant="bad" role="alert">
+                <AlertCircle size={16} strokeWidth={1.75} aria-hidden />
+                <span>{error}</span>
+              </div>
+            )}
 
-          <div className="field">
-            <label className="field-label" htmlFor="login-password">
-              Mật khẩu
-            </label>
-            <div className="input-wrap">
-              <input
+            <Field htmlFor="login-username" label="Tên đăng nhập">
+              <Input
+                id="login-username"
+                type="text"
+                className="font-mono"
+                surface="card"
+                placeholder="Ví dụ: 25125053"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                required
+                autoFocus
+              />
+            </Field>
+
+            <Field htmlFor="login-password" label="Mật khẩu">
+              <Input
                 id="login-password"
                 type={showPassword ? 'text' : 'password'}
-                className="input input-with-trailing"
+                surface="card"
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
+                trailing={
+                  <IconButton
+                    size="sm"
+                    aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                    aria-controls="login-password"
+                    onClick={() => setShowPassword((v) => !v)}
+                  >
+                    <PasswordIcon size={15} strokeWidth={1.75} aria-hidden />
+                  </IconButton>
+                }
               />
-              <span className="input-trailing">
-                <IconButton
-                  size="sm"
-                  aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                  onClick={() => setShowPassword((v) => !v)}
-                >
-                  {showPassword ? (
-                    <EyeOff size={15} strokeWidth={1.75} />
-                  ) : (
-                    <Eye size={15} strokeWidth={1.75} />
-                  )}
-                </IconButton>
-              </span>
-            </div>
-          </div>
+            </Field>
 
-          <label className="checkbox-row">
-            <input
-              type="checkbox"
-              checked={remember}
-              onChange={(e) => setRemember(e.target.checked)}
-            />
-            <span>Ghi nhớ đăng nhập 30 ngày</span>
-          </label>
+            <label className="auth-remember">
+              <input
+                type="checkbox"
+                checked={remember}
+                onChange={(e) => setRemember(e.target.checked)}
+              />
+              <span>Ghi nhớ đăng nhập 30 ngày</span>
+            </label>
 
-          <Button
-            type="submit"
-            variant="primary"
-            loading={submitting}
-            style={{ width: '100%' }}
-          >
-            Đăng nhập
-          </Button>
-        </form>
+            <Button type="submit" variant="primary" loading={submitting}>
+              Đăng nhập
+            </Button>
+          </form>
 
-        <div className="auth-note">
-          Chưa có tài khoản hoặc quên mật khẩu?
-          <br />
-          Liên hệ quản trị viên để được cấp lại.
-        </div>
+          <p className="auth-note">
+            Chưa có tài khoản hoặc quên mật khẩu? Liên hệ quản trị viên để được cấp lại.
+          </p>
+        </section>
+        <p className="auth-disclaimer login-mobile-footer">
+          Dự án học tập phi lợi nhuận, không liên kết với MathWorks.
+        </p>
       </div>
-
-      <div
-        style={{
-          marginTop: 20,
-          fontSize: 12,
-          color: 'var(--text-3)',
-          textAlign: 'center',
-        }}
-      >
-        Dự án học tập phi lợi nhuận, không liên kết với MathWorks.
-      </div>
-    </div>
+    </main>
   );
 }

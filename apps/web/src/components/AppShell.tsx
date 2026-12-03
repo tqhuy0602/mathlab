@@ -1,25 +1,15 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import * as Dialog from '@radix-ui/react-dialog';
-import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import {
+  AlertCircle,
   Award,
   BookOpen,
-  Check,
   Code2,
   Flame,
-  Home,
-  KeyRound,
-  LogOut,
-  Monitor,
-  Moon,
   Search,
   ShieldCheck,
-  Sun,
-  Terminal,
   User,
-  X,
   Zap,
 } from 'lucide-react';
 import { TOPIC_LABELS } from '@mlab/schemas';
@@ -27,22 +17,52 @@ import type { ThemePreference } from '@mlab/ui';
 import { useLogout, useMe } from '../hooks/useAuth';
 import { api, ApiClientError } from '../lib/api';
 import { useThemeStore } from '../stores/themeStore';
+import {
+  AvatarMenu,
+  Badge,
+  BrandMark,
+  Button,
+  Dialog,
+  DifficultyBadge,
+  EmptyState,
+  Field,
+  Input,
+  Kbd,
+  Skeleton,
+  StatusIcon,
+  Tooltip,
+} from '../ui';
 import { ThemeMenuButton } from './ThemeToggle';
-import { Button, IconButton } from './Button';
-import { DifficultyBadge, StatusIcon } from './ProblemBadges';
 import { toast } from './ToastProvider';
 
-const THEME_OPTIONS: Array<{ value: ThemePreference; label: string; icon: typeof Sun }> = [
-  { value: 'light', label: 'Giao diện Sáng', icon: Sun },
-  { value: 'dark', label: 'Giao diện Tối', icon: Moon },
-  { value: 'system', label: 'Theo hệ thống', icon: Monitor },
-];
+const practice = { to: '/problems', label: 'Luyện tập', icon: BookOpen };
+const exam = { to: '/exam', label: 'Thi thử', icon: Award };
+const profile = { to: '/me', label: 'Hồ sơ', icon: User };
+const admin = { to: '/admin/users', label: 'Quản trị', icon: ShieldCheck };
+
+function NavigationLinks({ isAdmin, mobile = false }: { isAdmin: boolean; mobile?: boolean }) {
+  const links = mobile ? [practice, exam, profile] : [{ ...practice, icon: Code2 }, exam];
+  if (isAdmin) links.push(admin);
+  return (
+    <nav
+      className={mobile ? 'mobile-tabbar' : 'top-nav-links'}
+      aria-label={mobile ? 'Điều hướng di động' : 'Điều hướng chính'}
+    >
+      {links.map(({ to, label, icon: Icon }) => (
+        <NavLink key={to} to={to} className={mobile ? 'mobile-tabbar-link' : 'top-nav-link'}>
+          <Icon size={mobile ? 18 : 16} strokeWidth={1.75} aria-hidden />
+          <span>{label}</span>
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { data: me } = useMe();
+  const isAdmin = me?.role === 'admin';
   const logout = useLogout();
   const navigate = useNavigate();
-  const location = useLocation();
 
   const preference = useThemeStore((s) => s.preference);
   const setPreference = useThemeStore((s) => s.setPreference);
@@ -56,8 +76,18 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [pwError, setPwError] = useState<string | null>(null);
   const [pwSubmitting, setPwSubmitting] = useState(false);
+  const searchTrigger = useRef<HTMLButtonElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const paletteReturnFocus = useRef<HTMLElement | null>(null);
+  const avatarTrigger = useRef<HTMLButtonElement>(null);
+  const passwordInput = useRef<HTMLInputElement>(null);
 
-  const { data: searchResults } = useQuery({
+  const {
+    data: searchResults,
+    isPending: searchPending,
+    isError: searchFailed,
+    refetch: retrySearch,
+  } = useQuery({
     queryKey: ['problems', 'palette', paletteQuery],
     queryFn: () => api.listProblems({ q: paletteQuery || undefined }),
     enabled: paletteOpen,
@@ -65,20 +95,28 @@ export function AppShell({ children }: { children: ReactNode }) {
   });
 
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setPaletteOpen((prev) => !prev);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'k') return;
+      if (event.defaultPrevented || changePwOpen) return;
+      event.preventDefault();
+      if (event.repeat) return;
+      if (!paletteOpen) {
+        const active = document.activeElement;
+        paletteReturnFocus.current =
+          active instanceof HTMLElement && active !== document.body
+            ? active
+            : searchTrigger.current;
       }
+      setPaletteOpen(!paletteOpen);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [changePwOpen, paletteOpen]);
 
-  const initials = (me?.displayName || me?.username || 'U')
-    .trim()
-    .slice(0, 2)
-    .toUpperCase();
+  const handleThemeChange = (next: ThemePreference) => {
+    setWorkspaceOverride(null);
+    setPreference(next);
+  };
 
   const handleLogout = async () => {
     await logout.mutateAsync();
@@ -110,9 +148,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       setConfirmPassword('');
     } catch (err) {
       setPwError(
-        err instanceof ApiClientError
-          ? err.message
-          : 'Không thể đổi mật khẩu. Vui lòng thử lại.',
+        err instanceof ApiClientError ? err.message : 'Không thể đổi mật khẩu. Vui lòng thử lại.',
       );
     } finally {
       setPwSubmitting(false);
@@ -121,369 +157,235 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="app-shell">
-      <header className="navbar">
-        <div className="navbar-inner">
-          <div className="navbar-left">
-            <Link to="/problems" className="brand-link">
-              <span className="brand-mark" aria-hidden="true">
-                <Terminal size={16} strokeWidth={2} />
-              </span>
-              <span className="brand-text">MATLAB Lab</span>
+      <a href="#main-content" className="skip-link">
+        Chuyển tới nội dung chính
+      </a>
+      <header className="top-nav">
+        <div className="top-nav-inner">
+          <div className="top-nav-left">
+            <Link to="/problems" className="top-nav-brand">
+              <BrandMark aria-hidden />
+              <span>MATLAB Lab</span>
             </Link>
-
-            <nav className="nav-links" aria-label="Điều hướng chính">
-              <NavLink
-                to="/problems"
-                className={({ isActive }) =>
-                  `nav-link ${isActive ? 'nav-link-active' : ''}`
-                }
-              >
-                <Code2 size={16} strokeWidth={1.75} />
-                Luyện tập
-              </NavLink>
-              <NavLink
-                to="/exam"
-                className={({ isActive }) =>
-                  `nav-link ${isActive ? 'nav-link-active' : ''}`
-                }
-              >
-                <Award size={16} strokeWidth={1.75} />
-                Thi thử
-              </NavLink>
-              {me?.role === 'admin' && (
-                <NavLink
-                  to="/admin/users"
-                  className={({ isActive }) =>
-                    `nav-link ${isActive ? 'nav-link-active' : ''}`
-                  }
-                >
-                  <ShieldCheck size={16} strokeWidth={1.75} />
-                  Quản trị
-                </NavLink>
-              )}
-            </nav>
+            <NavigationLinks isAdmin={isAdmin} />
           </div>
 
-          <div className="navbar-right">
-            {/* Desktop search button */}
-            <button
-              type="button"
-              className="search-trigger navbar-desktop-only"
-              onClick={() => setPaletteOpen(true)}
-              aria-label="Tìm kiếm bài tập (Ctrl K)"
+          <div className="top-nav-right">
+            <Tooltip
+              content={
+                <>
+                  <span>Tìm kiếm bài tập</span> <Kbd>Ctrl K</Kbd>
+                </>
+              }
             >
-              <Search size={15} strokeWidth={1.75} />
-              <span>Tìm kiếm</span>
-              <span className="kbd">Ctrl K</span>
-            </button>
-
-            {/* Mobile search icon button */}
-            <span className="navbar-mobile-only">
-              <IconButton
+              <button
+                ref={searchTrigger}
+                type="button"
+                className="top-nav-search"
                 aria-label="Tìm kiếm bài tập"
-                onClick={() => setPaletteOpen(true)}
+                aria-keyshortcuts="Control+k Meta+k"
+                aria-haspopup="dialog"
+                aria-expanded={paletteOpen}
+                onClick={() => {
+                  paletteReturnFocus.current = searchTrigger.current;
+                  setPaletteOpen(true);
+                }}
               >
-                <Search size={18} strokeWidth={1.75} />
-              </IconButton>
-            </span>
+                <Search size={16} strokeWidth={1.75} aria-hidden />
+                <span>Tìm kiếm</span>
+                <Kbd className="top-nav-shortcut" aria-hidden>
+                  Ctrl K
+                </Kbd>
+              </button>
+            </Tooltip>
 
             {me && (
-              <div className="navbar-desktop-stats">
-                <span className="stat-pill" title="Chuỗi ngày luyện tập">
-                  <Flame size={14} strokeWidth={1.75} style={{ color: 'var(--warn)' }} />
+              <div className="top-nav-stats">
+                <span className="top-nav-stat" title="Chuỗi ngày luyện tập">
+                  <Flame className="top-nav-flame" size={14} strokeWidth={1.75} aria-hidden />
+                  <span className="sr-only">Chuỗi ngày luyện tập: </span>
                   {me.streak}
                 </span>
                 <span
-                  className="stat-pill stat-pill-brand"
+                  className="top-nav-stat top-nav-xp"
                   title={`Cấp ${me.level} (${me.xp}/${me.nextLevelXp} XP)`}
                 >
-                  <Zap size={14} strokeWidth={1.75} />
+                  <Zap size={14} strokeWidth={1.75} aria-hidden />
                   {me.xp} XP
                 </span>
               </div>
             )}
-
-            <span className="navbar-desktop-only">
+            <span className="top-nav-theme">
               <ThemeMenuButton />
             </span>
-
             {me && (
-              <DropdownMenu.Root>
-                <DropdownMenu.Trigger asChild>
-                  <button
-                    type="button"
-                    className="avatar-btn"
-                    aria-label="Menu tài khoản"
-                  >
-                    {initials}
-                  </button>
-                </DropdownMenu.Trigger>
-                <DropdownMenu.Portal>
-                  <DropdownMenu.Content
-                    className="dropdown-content"
-                    align="end"
-                    sideOffset={6}
-                  >
-                    <DropdownMenu.Label className="dropdown-label">
-                      <div style={{ color: 'var(--text-1)', fontSize: 13 }}>
-                        {me.displayName || me.username}
-                      </div>
-                      <div style={{ fontWeight: 400 }}>
-                        @{me.username} · Cấp {me.level} · {me.xp} XP
-                      </div>
-                    </DropdownMenu.Label>
-                    <DropdownMenu.Separator className="dropdown-separator" />
-                    <DropdownMenu.Item
-                      className="dropdown-item"
-                      onSelect={() => navigate('/me')}
-                    >
-                      <User size={15} strokeWidth={1.75} />
-                      Hồ sơ của tôi
-                    </DropdownMenu.Item>
-                    <DropdownMenu.Item
-                      className="dropdown-item"
-                      onSelect={() => setChangePwOpen(true)}
-                    >
-                      <KeyRound size={15} strokeWidth={1.75} />
-                      Đổi mật khẩu
-                    </DropdownMenu.Item>
-                    {me.role === 'admin' && (
-                      <DropdownMenu.Item
-                        className="dropdown-item"
-                        onSelect={() => navigate('/admin/users')}
-                      >
-                        <ShieldCheck size={15} strokeWidth={1.75} />
-                        Quản lý tài khoản
-                      </DropdownMenu.Item>
-                    )}
-                    <DropdownMenu.Separator className="dropdown-separator" />
-                    <DropdownMenu.Label className="dropdown-label">
-                      Giao diện
-                    </DropdownMenu.Label>
-                    {THEME_OPTIONS.map((opt) => {
-                      const Icon = opt.icon;
-                      const selected = preference === opt.value;
-                      return (
-                        <DropdownMenu.Item
-                          key={opt.value}
-                          className="dropdown-item"
-                          onSelect={() => {
-                            setWorkspaceOverride(null);
-                            setPreference(opt.value);
-                          }}
-                        >
-                          <Icon size={15} strokeWidth={1.75} />
-                          <span style={{ flex: 1 }}>{opt.label}</span>
-                          {selected && <Check size={14} strokeWidth={2} />}
-                        </DropdownMenu.Item>
-                      );
-                    })}
-                    <DropdownMenu.Separator className="dropdown-separator" />
-                    <DropdownMenu.Item
-                      className="dropdown-item dropdown-item-danger"
-                      onSelect={handleLogout}
-                    >
-                      <LogOut size={15} strokeWidth={1.75} />
-                      Đăng xuất
-                    </DropdownMenu.Item>
-                  </DropdownMenu.Content>
-                </DropdownMenu.Portal>
-              </DropdownMenu.Root>
+              <AvatarMenu
+                username={me.username}
+                displayName={me.displayName}
+                level={me.level}
+                xp={me.xp}
+                streak={me.streak}
+                preference={preference}
+                onThemeChange={handleThemeChange}
+                onProfile={() => navigate('/me')}
+                onChangePassword={() => setChangePwOpen(true)}
+                onAdmin={isAdmin ? () => navigate('/admin/users') : undefined}
+                onLogout={handleLogout}
+                triggerRef={avatarTrigger}
+              />
             )}
           </div>
         </div>
       </header>
 
-      <main className="main-container">{children}</main>
+      <main className="main-container" id="main-content" tabIndex={-1}>
+        {children}
+      </main>
 
       <footer className="app-footer">
-        MATLAB Lab — Dự án học tập phi lợi nhuận, không liên kết với MathWorks.
+        <div>MATLAB Lab — Dự án học tập phi lợi nhuận, không liên kết với MathWorks.</div>
       </footer>
 
-      {/* Mobile bottom tab bar: 4 items per SPEC section 3 */}
-      <nav className="mobile-tabbar" aria-label="Điều hướng di động">
-        <Link
-          to="/problems"
-          className={`mobile-tabbar-item ${location.pathname === '/' ? 'active' : ''}`}
-        >
-          <Home size={18} strokeWidth={1.75} />
-          <span>Trang chủ</span>
-        </Link>
-        <NavLink
-          to="/problems"
-          className={({ isActive }) =>
-            `mobile-tabbar-item ${isActive ? 'active' : ''}`
-          }
-        >
-          <BookOpen size={18} strokeWidth={1.75} />
-          <span>Luyện tập</span>
-        </NavLink>
-        <NavLink
-          to="/exam"
-          className={({ isActive }) =>
-            `mobile-tabbar-item ${isActive ? 'active' : ''}`
-          }
-        >
-          <Award size={18} strokeWidth={1.75} />
-          <span>Thi thử</span>
-        </NavLink>
-        <NavLink
-          to="/me"
-          className={({ isActive }) =>
-            `mobile-tabbar-item ${isActive ? 'active' : ''}`
-          }
-        >
-          <User size={18} strokeWidth={1.75} />
-          <span>Hồ sơ</span>
-        </NavLink>
-      </nav>
+      <NavigationLinks isAdmin={isAdmin} mobile />
 
-      {/* Command Palette (Ctrl+K) */}
       <Dialog.Root open={paletteOpen} onOpenChange={setPaletteOpen}>
-        <Dialog.Portal>
-          <Dialog.Overlay className="dialog-overlay" />
-          <Dialog.Content className="dialog-content" aria-describedby={undefined}>
-            <div className="dialog-header">
-              <Dialog.Title className="dialog-title">Tìm kiếm nhanh</Dialog.Title>
-              <Dialog.Close asChild>
-                <button type="button" className="icon-btn" aria-label="Đóng">
-                  <X size={17} strokeWidth={1.75} />
-                </button>
-              </Dialog.Close>
-            </div>
-            <div className="input-wrap" style={{ marginBottom: 12 }}>
-              <span className="input-leading">
-                <Search size={15} strokeWidth={1.75} />
-              </span>
-              <input
-                type="text"
-                className="input input-with-leading"
-                placeholder="Nhập tên bài, số bài hoặc chủ đề..."
-                value={paletteQuery}
-                onChange={(e) => setPaletteQuery(e.target.value)}
-                autoFocus
+        <Dialog.Content
+          title="Tìm kiếm nhanh"
+          className="command-palette"
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            searchInput.current?.focus();
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            const target = paletteReturnFocus.current;
+            if (target?.isConnected) target.focus();
+          }}
+        >
+          <Input
+            ref={searchInput}
+            type="search"
+            aria-label="Tìm kiếm bài tập"
+            placeholder="Nhập tên bài, số bài hoặc chủ đề..."
+            leading={<Search size={16} strokeWidth={1.75} />}
+            surface="card"
+            value={paletteQuery}
+            onChange={(event) => setPaletteQuery(event.target.value)}
+          />
+          <div className="command-palette-results" aria-busy={searchPending}>
+            {searchPending && (
+              <div className="command-palette-loading" role="status">
+                <span className="sr-only">Đang tải bài tập...</span>
+                <Skeleton height={36} />
+                <Skeleton height={36} />
+                <Skeleton height={36} />
+              </div>
+            )}
+            {searchFailed && (
+              <EmptyState
+                compact
+                icon={<AlertCircle strokeWidth={1.5} />}
+                title="Không thể tải kết quả tìm kiếm"
+                action={<Button onClick={() => void retrySearch()}>Thử lại</Button>}
               />
-            </div>
-            <div
-              style={{
-                maxHeight: 320,
-                overflowY: 'auto',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 4,
-              }}
-            >
-              {(searchResults?.items ?? []).slice(0, 12).map((item) => (
+            )}
+            {!searchFailed && searchResults?.items.length === 0 && (
+              <EmptyState
+                compact
+                illustration="empty-search"
+                title="Không tìm thấy bài nào khớp."
+                description="Thử nhập số bài hoặc từ khóa ngắn hơn."
+              />
+            )}
+            {!searchFailed &&
+              searchResults?.items.slice(0, 12).map((item) => (
                 <button
                   key={item.slug}
                   type="button"
-                  className="dropdown-item"
-                  style={{
-                    width: '100%',
-                    border: 'none',
-                    background: 'transparent',
-                    textAlign: 'left',
-                  }}
+                  className="command-palette-result"
                   onClick={() => {
                     setPaletteOpen(false);
                     navigate(`/problems/${item.slug}`);
                   }}
                 >
                   <StatusIcon status={item.status} />
-                  <span style={{ flex: 1, fontWeight: 500, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {item.number}. {item.title}
+                  <span className="command-palette-result-title">
+                    <span className="tabular-nums">{item.number}.</span> {item.title}
                   </span>
-                  <span className="badge badge-neutral">{TOPIC_LABELS[item.topic]}</span>
+                  <Badge className="command-palette-topic">{TOPIC_LABELS[item.topic]}</Badge>
                   <DifficultyBadge level={item.level} />
                 </button>
               ))}
-              {searchResults && searchResults.items.length === 0 && (
-                <div
-                  style={{
-                    padding: 20,
-                    textAlign: 'center',
-                    fontSize: 13,
-                    color: 'var(--text-2)',
-                  }}
-                >
-                  Không tìm thấy bài nào khớp.
-                </div>
-              )}
-            </div>
-          </Dialog.Content>
-        </Dialog.Portal>
+          </div>
+        </Dialog.Content>
       </Dialog.Root>
 
-      {/* Change Password Dialog */}
       <Dialog.Root open={changePwOpen} onOpenChange={setChangePwOpen}>
-        <Dialog.Portal>
-          <Dialog.Overlay className="dialog-overlay" />
-          <Dialog.Content className="dialog-content">
-            <div className="dialog-header">
-              <Dialog.Title className="dialog-title">Đổi mật khẩu</Dialog.Title>
+        <Dialog.Content
+          title="Đổi mật khẩu"
+          description="Sau khi đổi mật khẩu, mọi phiên đăng nhập trên thiết bị khác sẽ bị thu hồi."
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            passwordInput.current?.focus();
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            avatarTrigger.current?.focus();
+          }}
+        >
+          <form onSubmit={handleChangePassword} className="auth-fields">
+            {pwError && (
+              <div className="ui-alert alert alert-bad" data-variant="bad" role="alert">
+                <AlertCircle size={16} strokeWidth={1.75} aria-hidden />
+                <span>{pwError}</span>
+              </div>
+            )}
+            <Field htmlFor="cp-old" label="Mật khẩu hiện tại">
+              <Input
+                ref={passwordInput}
+                id="cp-old"
+                type="password"
+                autoComplete="current-password"
+                surface="card"
+                value={oldPassword}
+                onChange={(e) => setOldPassword(e.target.value)}
+                required
+              />
+            </Field>
+            <Field htmlFor="cp-new" label="Mật khẩu mới (ít nhất 8 ký tự)">
+              <Input
+                id="cp-new"
+                type="password"
+                autoComplete="new-password"
+                surface="card"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                minLength={8}
+                required
+              />
+            </Field>
+            <Field htmlFor="cp-confirm" label="Nhập lại mật khẩu mới">
+              <Input
+                id="cp-confirm"
+                type="password"
+                autoComplete="new-password"
+                surface="card"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                minLength={8}
+                required
+              />
+            </Field>
+            <Dialog.Footer>
               <Dialog.Close asChild>
-                <button type="button" className="icon-btn" aria-label="Đóng">
-                  <X size={17} strokeWidth={1.75} />
-                </button>
+                <Button variant="ghost">Hủy</Button>
               </Dialog.Close>
-            </div>
-            <Dialog.Description className="dialog-desc">
-              Sau khi đổi mật khẩu, mọi phiên đăng nhập trên thiết bị khác sẽ bị thu hồi.
-            </Dialog.Description>
-            <form onSubmit={handleChangePassword} className="auth-form">
-              {pwError && <div className="alert alert-bad">{pwError}</div>}
-              <div className="field">
-                <label className="field-label" htmlFor="cp-old">
-                  Mật khẩu hiện tại
-                </label>
-                <input
-                  id="cp-old"
-                  type="password"
-                  className="input"
-                  value={oldPassword}
-                  onChange={(e) => setOldPassword(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="field">
-                <label className="field-label" htmlFor="cp-new">
-                  Mật khẩu mới (ít nhất 8 ký tự)
-                </label>
-                <input
-                  id="cp-new"
-                  type="password"
-                  className="input"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  minLength={8}
-                  required
-                />
-              </div>
-              <div className="field">
-                <label className="field-label" htmlFor="cp-confirm">
-                  Nhập lại mật khẩu mới
-                </label>
-                <input
-                  id="cp-confirm"
-                  type="password"
-                  className="input"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  minLength={8}
-                  required
-                />
-              </div>
-              <div className="dialog-footer">
-                <Dialog.Close asChild>
-                  <Button variant="ghost">Hủy</Button>
-                </Dialog.Close>
-                <Button type="submit" variant="primary" loading={pwSubmitting}>
-                  Cập nhật mật khẩu
-                </Button>
-              </div>
-            </form>
-          </Dialog.Content>
-        </Dialog.Portal>
+              <Button type="submit" variant="primary" loading={pwSubmitting}>
+                Cập nhật mật khẩu
+              </Button>
+            </Dialog.Footer>
+          </form>
+        </Dialog.Content>
       </Dialog.Root>
     </div>
   );

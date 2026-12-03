@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { create } from 'zustand';
-import * as Toast from '@radix-ui/react-toast';
-import { X } from 'lucide-react';
+import * as RadixToast from '@radix-ui/react-toast';
+import { Toast, type ToastVariant } from '../ui/Toast';
 
-export type ToastVariant = 'default' | 'ok' | 'warn' | 'bad';
+export type { ToastVariant } from '../ui/Toast';
 
 export interface ToastItem {
   id: string;
@@ -38,38 +38,20 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const dismiss = useToastStore((s) => s.dismiss);
 
   return (
-    <Toast.Provider swipeDirection="right" duration={4000}>
+    <RadixToast.Provider swipeDirection="right" duration={4000} label="Thông báo">
       {children}
       {toasts.map((item) => (
-        <Toast.Root
+        <Toast
           key={item.id}
-          open
+          title={item.title}
+          description={item.description}
+          variant={item.variant}
           onOpenChange={(open) => {
             if (!open) dismiss(item.id);
           }}
-          className="toast-root"
-          data-variant={item.variant ?? 'default'}
-        >
-          <div>
-            <Toast.Title className="toast-title">{item.title}</Toast.Title>
-            {item.description && (
-              <Toast.Description className="toast-desc">
-                {item.description}
-              </Toast.Description>
-            )}
-          </div>
-          <Toast.Close asChild>
-            <button
-              type="button"
-              className="icon-btn icon-btn-sm"
-              aria-label="Đóng thông báo"
-            >
-              <X size={15} strokeWidth={1.75} />
-            </button>
-          </Toast.Close>
-        </Toast.Root>
+        />
       ))}
-      <Toast.Viewport className="toast-viewport" />
-    </Toast.Provider>
+      <RadixToast.Viewport className="ui-toast-viewport" label="Thông báo ({hotkey})" />
+    </RadixToast.Provider>
   );
 }
