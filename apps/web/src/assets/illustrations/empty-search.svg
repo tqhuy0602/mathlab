@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 104" fill="none">
+  <!-- Drafting frame & faint coordinate grid -->
+  <rect x="14" y="10" width="112" height="84" rx="8" stroke="currentColor" stroke-opacity="0.18" stroke-width="1"/>
+  <path d="M42 10V94M70 10V94M98 10V94M14 38H126M14 66H126" stroke="currentColor" stroke-opacity="0.1" stroke-width="1"/>
+  <!-- Magnifying reticle lens -->
+  <circle cx="64" cy="48" r="22" stroke="currentColor" stroke-width="1.75"/>
+  <circle cx="64" cy="48" r="17" stroke="currentColor" stroke-opacity="0.25" stroke-width="1" stroke-dasharray="3 3"/>
+  <!-- Lens handle -->
+  <path d="M80 64L96 80" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M84 68L92 76" stroke="var(--brand, #bd4a06)" stroke-width="2.4" stroke-linecap="round"/>
+  <!-- Geometric null-set inside lens -->
+  <circle cx="64" cy="48" r="7.5" stroke="var(--brand, #bd4a06)" stroke-width="1.6"/>
+  <line x1="57.5" y1="54.5" x2="70.5" y2="41.5" stroke="var(--brand, #bd4a06)" stroke-width="1.6" stroke-linecap="round"/>
+  <!-- Reticle tick marks -->
+  <path d="M64 22V26M64 70V74M38 48H42M86 48H90" stroke="currentColor" stroke-opacity="0.4" stroke-width="1.2" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 156 104" fill="none">
+  <!-- Subtle background guide grid -->
+  <line x1="56" y1="22" x2="56" y2="82" stroke="currentColor" stroke-opacity="0.12" stroke-width="1"/>
+  <line x1="78" y1="22" x2="78" y2="82" stroke="currentColor" stroke-opacity="0.12" stroke-width="1"/>
+  <line x1="100" y1="22" x2="100" y2="82" stroke="currentColor" stroke-opacity="0.12" stroke-width="1"/>
+  <line x1="40" y1="34" x2="116" y2="34" stroke="currentColor" stroke-opacity="0.12" stroke-width="1"/>
+  <line x1="40" y1="52" x2="116" y2="52" stroke="currentColor" stroke-opacity="0.12" stroke-width="1"/>
+  <line x1="40" y1="70" x2="116" y2="70" stroke="currentColor" stroke-opacity="0.12" stroke-width="1"/>
+  <!-- Left & right engineering square brackets -->
+  <path d="M40 16H30V88H40" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M116 16H126V88H116" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Diagonal highlight trace -->
+  <line x1="56" y1="34" x2="100" y2="70" stroke="var(--brand, #bd4a06)" stroke-opacity="0.35" stroke-width="1.25" stroke-dasharray="3 3"/>
+  <!-- Main diagonal pivot cells -->
+  <rect x="48" y="28" width="16" height="12" rx="3" stroke="var(--brand, #bd4a06)" stroke-width="1.6"/>
+  <circle cx="56" cy="34" r="2.2" fill="var(--brand, #bd4a06)"/>
+  <rect x="70" y="46" width="16" height="12" rx="3" stroke="var(--brand, #bd4a06)" stroke-width="1.6"/>
+  <circle cx="78" cy="52" r="2.2" fill="var(--brand, #bd4a06)"/>
+  <rect x="92" y="64" width="16" height="12" rx="3" stroke="var(--brand, #bd4a06)" stroke-width="1.6"/>
+  <circle cx="100" cy="70" r="2.2" fill="var(--brand, #bd4a06)"/>
+  <!-- Off-diagonal geometric elements -->
+  <line x1="73" y1="34" x2="83" y2="34" stroke="var(--link, currentColor)" stroke-width="1.6" stroke-linecap="round"/>
+  <line x1="95" y1="34" x2="105" y2="34" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5" stroke-linecap="round"/>
+  <circle cx="56" cy="52" r="2.4" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+  <line x1="95" y1="52" x2="105" y2="52" stroke="var(--link, currentColor)" stroke-width="1.6" stroke-linecap="round"/>
+  <circle cx="56" cy="70" r="2.4" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+  <circle cx="78" cy="70" r="2.4" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>
+  <!-- Dimension ruler ticks on right margin -->
+  <path d="M134 28H138M136 28V76M134 76H138" stroke="currentColor" stroke-opacity="0.32" stroke-width="1"/>
+</svg>

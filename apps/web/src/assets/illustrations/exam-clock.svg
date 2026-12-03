@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" fill="none">
+  <!-- Outer drafting bezel & crown -->
+  <path d="M81 12H99M90 12V18" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.75" stroke-linecap="round"/>
+  <circle cx="90" cy="90" r="72" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.5"/>
+  <!-- 4-question quadrant inner guide ring -->
+  <circle cx="90" cy="90" r="46" stroke="currentColor" stroke-opacity="0.16" stroke-width="1" stroke-dasharray="3 3"/>
+  <!-- Active Q1 15-min arc (4 x 2.5 pts) & Q2 guide arc -->
+  <path d="M90 44A46 46 0 0 1 136 90" stroke="var(--brand, #bd4a06)" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M136 90A46 46 0 0 1 90 136" stroke="var(--link, currentColor)" stroke-opacity="0.45" stroke-width="1.5" stroke-linecap="round"/>
+  <!-- Quadrant crosshairs -->
+  <path d="M90 36V144M36 90H144" stroke="currentColor" stroke-opacity="0.12" stroke-width="1"/>
+  <!-- 60-minute precision ticks -->
+  <path d="M96.7 26.4L97.1 22.4M103.3 27.4L104.1 23.5M109.8 29.1L111 25.3M116 31.5L117.7 27.9M127.6 38.2L130 35M132.8 42.4L135.5 39.5M137.6 47.2L140.5 44.5M141.8 52.4L145 50M148.5 64L152.1 62.3M150.9 70.2L154.7 69M152.6 76.7L156.5 75.9M153.6 83.3L157.6 82.9M153.6 96.7L157.6 97.1M152.6 103.3L156.5 104.1M150.9 109.8L154.7 111M148.5 116L152.1 117.7M141.8 127.6L145 130M137.6 132.8L140.5 135.5M132.8 137.6L135.5 140.5M127.6 141.8L130 145M116 148.5L117.7 152.1M109.8 150.9L111 154.7M103.3 152.6L104.1 156.5M96.7 153.6L97.1 157.6M83.3 153.6L82.9 157.6M76.7 152.6L75.9 156.5M70.2 150.9L69 154.7M64 148.5L62.3 152.1M52.4 141.8L50 145M47.2 137.6L44.5 140.5M42.4 132.8L39.5 135.5M38.2 127.6L35 130M31.5 116L27.9 117.7M29.1 109.8L25.3 111M27.4 103.3L23.5 104.1M26.4 96.7L22.4 97.1M26.4 83.3L22.4 82.9M27.4 76.7L23.5 75.9M29.1 70.2L25.3 69M31.5 64L27.9 62.3M38.2 52.4L35 50M42.4 47.2L39.5 44.5M47.2 42.4L44.5 39.5M52.4 38.2L50 35M64 31.5L62.3 27.9M70.2 29.1L69 25.3M76.7 27.4L75.9 23.5M83.3 26.4L82.9 22.4" stroke="currentColor" stroke-opacity="0.24" stroke-width="1" stroke-linecap="round"/>
+  <path d="M120 38L124 31.1M142 60L148.9 56M142 120L148.9 124M120 142L124 148.9M60 142L56 148.9M38 120L31.1 124M38 60L31.1 56M60 38L56 31.1" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.4" stroke-linecap="round"/>
+  <path d="M90 34L90 22M146 90L158 90M90 146L90 158M34 90L22 90" stroke="currentColor" stroke-opacity="0.85" stroke-width="2" stroke-linecap="round"/>
+  <!-- Timer hands -->
+  <line x1="90" y1="90" x2="90" y2="48" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+  <line x1="90" y1="90" x2="124" y2="90" stroke="var(--brand, #bd4a06)" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="90" cy="90" r="4" fill="var(--surface-1, #ffffff)" stroke="var(--brand, #bd4a06)" stroke-width="2"/>
+</svg>

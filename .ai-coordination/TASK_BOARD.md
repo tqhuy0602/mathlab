@@ -5,9 +5,9 @@ Lifecycle: TODO → ASSIGNED → IN_PROGRESS → REVIEW → DONE
 | ID | Agent | Title | Depends | Status |
 |---|---|---|---|---|
 | T0 | Claude | Audit, plan, baseline screenshots, coordination docs | — | DONE |
-| T1 | Antigravity | Design system, page specs, SVG assets | T0 | ASSIGNED |
-| T1R | Claude | Review/approve T1 | T1 | TODO |
-| T2 | Codex | Foundation: tokens, primitives, focus/motion, AppShell, auth pages | T1R | TODO |
+| T1 | Antigravity | Design system, page specs, SVG assets | T0 | DONE |
+| T1R | Claude | Review/approve T1 | T1 | DONE |
+| T2 | Codex | Foundation: tokens, primitives, focus/motion, AppShell, auth pages | T1R | ASSIGNED |
 | T3 | Codex (A) | Problem bank, profile, exam placeholder, admin users | T2 | TODO |
 | T4 | Codex (B) | Workspace, editor chrome, console, grading view; split monolith | T2 | TODO |
 | T5 | Antigravity | Visual QA sweep (after screenshots) → QA_REPORT findings | T3, T4 | TODO |
@@ -17,7 +17,7 @@ Lifecycle: TODO → ASSIGNED → IN_PROGRESS → REVIEW → DONE
 ---
 
 ## T1 — Design system, page specs, visual assets
-- **Agent:** Antigravity · **Status:** ASSIGNED
+- **Agent:** Antigravity · **Status:** DONE
 - **Objective:** Turn the "engineering notebook" direction (MASTER_PLAN §2) into an implementable design system, per-page specs, and production SVG assets.
 - **Context:** `docs/SPEC.md` §3–5, §12–13 (product spec, Vietnamese); `packages/ui/src/tokens.css` (current tokens); `apps/web/src/**` (current UI); `.ai-coordination/screenshots/before/*.png` (baseline); MASTER_PLAN §1 audit.
 - **Allowed files:** `.ai-coordination/DESIGN_SYSTEM.md`, `.ai-coordination/specs/**`, `apps/web/src/assets/**`.
@@ -31,3 +31,19 @@ Lifecycle: TODO → ASSIGNED → IN_PROGRESS → REVIEW → DONE
 
 ## T2–T7
 Full task cards are written by Claude after T1R (design approval) — see AGENT_HANDOFF.md.
+
+## T2 — Foundation: tokens, primitives, focus & motion, shell, auth pages
+- **Agent:** Codex · **Status:** ASSIGNED
+- **Objective:** Implement DESIGN_SYSTEM.md as the single source of styling truth and rebuild the app shell + auth pages on it, without breaking pages owned by T3/T4.
+- **Context:** `.ai-coordination/DESIGN_SYSTEM.md`, `specs/nav-shell.md`, `specs/login.md`, `specs/states.md`, AGENT_HANDOFF T1R decisions, `apps/web/src/assets/**`.
+- **Allowed files:** see FILE_OWNERSHIP rows for T2 (`packages/ui/src/**`, `apps/web/src/styles/**`, new `apps/web/src/ui/**`, shell components, `App.tsx`, `main.tsx`, `index.html`, `LoginPage`, `FirstLoginPage`).
+- **Dependencies:** T1R approved.
+- **Deliverables:**
+  1. `packages/ui/src/tokens.css` replaced by the DESIGN_SYSTEM token block (light/dark + system preference); keep `THEME_STORAGE_KEY` and theme helpers API in `packages/ui/src/index.ts` unchanged.
+  2. `apps/web/src/ui/` primitives (typed React, Radix where applicable, CSS Modules or token-based CSS): Button, IconButton (requires `aria-label`), Input, Select (Radix DropdownMenu RadioGroup, keyboard accessible), Chip/FilterChip, DifficultyBadge, StatusIcon, Badge, Tabs, Card, DataTable styles, ProgressRing, ProgressBar (animated fill), Skeleton, EmptyState (with Illustration), Toast styling, Dialog, Tooltip, Kbd, AvatarMenu, Illustration + BrandMark (`?raw` inline), and an `index.ts` barrel.
+  3. Global: `:focus-visible` ring on every interactive element; motion tokens; `@media (prefers-reduced-motion: reduce)` disables transitions/animations except essential; route-change fade (≤200 ms, reduced-motion aware).
+  4. Split `styles/global.css` into `styles/{reset,base,layout,legacy}.css` (+ index). `legacy.css` keeps classes still used by T3/T4 pages so they render unchanged until migrated. Remove dead CSS only if provably unused.
+  5. AppShell per `specs/nav-shell.md`: TopNav (BrandMark, nav, search trigger → Command palette Ctrl/⌘K over existing `api.listProblems({ q })`, streak/XP chips, AvatarMenu with theme submenu + logout), MobileTabBar (dynamic tabs per T1R), footer.
+  6. LoginPage + FirstLoginPage per `specs/login.md` (login-hero illustration on ≥1024 px). Same API calls and redirects as today.
+- **Acceptance criteria:** MASTER_PLAN §5 items 1, 4, 5, 7, 8 for touched files; zero inline `style={{}}` in touched files except runtime values; existing pages (problems, workspace, profile, exam, admin) still render and function; no new dependencies.
+- **Validation:** `pnpm --filter @mlab/web typecheck && pnpm --filter @mlab/web build`; Claude runs `tools/ui-snap/snap.py` + flow script afterwards.

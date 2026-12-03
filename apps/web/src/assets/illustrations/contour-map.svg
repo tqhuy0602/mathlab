@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 96" fill="none">
+  <rect x="4" y="4" width="212" height="88" rx="6" stroke="currentColor" stroke-opacity="0.16" stroke-width="1"/>
+  <g stroke-linecap="round" stroke-linejoin="round">
+  <path d="M62.3 27.3 L57.5 29.6 L52.7 34.1 L49.8 40.5 L50 48 L52.7 53.2 L57.5 57.7 L62.3 60 L71.8 61 L77.9 59.2 L83.2 55.5 L86.2 51.8 L88.3 44.3 L87.2 36.8 L84.9 33 L80.9 29.3 L71.8 26.2 L62.3 27.3 Z" stroke="var(--brand, #bd4a06)" stroke-opacity="0.95" stroke-width="1.45"/>
+  <path d="M67 14.2 L62.3 14.8 L52.8 18 L48 20.9 L43.2 25.1 L39.9 29.2 L37.8 33 L35.7 40.5 L35.8 48 L38.4 55.5 L40.6 59.3 L43.9 63 L48.4 66.8 L55.6 70.5 L62.3 72.5 L71.8 73.1 L81.4 70.9 L86.1 68.4 L90.9 64.4 L94.7 59.2 L96.5 55.5 L98.7 48 L99.3 40.5 L98.2 33 L95.7 27 L91.4 21.8 L86.1 18 L81.4 15.9 L72.7 14.2 L67 14.2 Z" stroke="var(--brand, #bd4a06)" stroke-opacity="0.55" stroke-width="1.1"/>
+  <path d="M57.5 3 L48 6.1 L43.2 8.4 L38.4 11.5 L33.6 15.4 L28.9 20.8 L25.7 25.5 L23.9 29.2 L21.5 36.8 L20.9 44.2 L21.8 51.8 L24.1 58.4 L26.4 63 L29 66.8 L33.6 71.9 L38.4 75.9 L43.2 78.9 L49.2 81.8 L57.5 84.4 L66.1 85.5 L71.8 85.6 L76.6 85.1 L86.1 82.3 L90.9 79.7 L95.7 75.6 L99.4 70.5 L101.4 66.8 L104.1 59.2 L105.2 55 L106.5 48 L107.4 40.5 L107.6 33 L106.7 25.5 L105.2 20.7 L101.5 14.2 L97.8 10.5 L92.2 6.8 L86.1 4.1 L81.9 3" stroke="currentColor" stroke-opacity="0.35" stroke-width="1"/>
+  <path d="M120.9 3 L119.5 8.9 L118.5 14.2 L117.1 21.8 L115.7 29.2 L114.8 34.5 L113.8 40.5 L112.7 48 L111.6 55.5 L110.6 63 L110 68.1 L109.3 74.2 L108.5 81.8 L107.8 89.3 L107.5 93" stroke="currentColor" stroke-opacity="0.24" stroke-width="1"/>
+  <path d="M143.4 17.1 L138.6 18.7 L133.2 21.8 L129 25.5 L124.3 32.5 L122.5 36.8 L120.3 44.2 L119.5 48.1 L118.8 55.5 L119 63 L119.5 66.9 L122.1 74.2 L124.5 78 L129.1 82.4 L134.7 85.5 L143.4 88.1 L153 88.6 L162.5 87.2 L167.5 85.5 L175 81.8 L180.1 78 L183.9 74.2 L186.8 70.5 L190.6 63 L191.7 59.2 L192.5 51.8 L191.4 44.3 L190.2 40.5 L186.4 33.6 L182.9 29.3 L178.7 25.5 L173 21.8 L167.3 19.1 L162.5 17.6 L153 16.2 L143.4 17.1 Z" stroke="currentColor" stroke-opacity="0.35" stroke-width="1"/>
+  <path d="M143.4 30.8 L138.6 33.1 L133.9 37.3 L129.8 44.2 L128.7 48 L128.1 55.5 L129.1 60.9 L132.1 66.8 L135.8 70.5 L143.1 74.2 L148.2 75.2 L157.7 74.5 L162.5 72.8 L167.3 70.1 L172 65.7 L175.8 59.2 L176.8 54.7 L176.8 50.2 L175.3 44.3 L172 39 L167.3 34.6 L162.5 31.9 L153 29.6 L143.4 30.8 Z" stroke="var(--link, currentColor)" stroke-opacity="0.65" stroke-width="1.15"/>
+  <path d="M148.2 39.6 L143.4 41.6 L138.6 46.8 L137.2 51.8 L138.6 58.9 L142.5 63 L148.2 65.3 L157.7 64 L162.5 60.5 L165.3 55.5 L164.8 48 L162.5 44.1 L157.1 40.5 L148.2 39.6 Z" stroke="var(--link, currentColor)" stroke-opacity="0.9" stroke-width="1.4"/>
+  </g>
+  <!-- Positive peak & negative basin crosshairs -->
+  <path d="M66.1 43.7H74.1M70.1 39.7V47.7" stroke="var(--brand, #bd4a06)" stroke-width="1.3" stroke-linecap="round"/>
+  <circle cx="149.9" cy="52.3" r="2.2" stroke="var(--link, currentColor)" stroke-width="1.3"/>
+</svg>

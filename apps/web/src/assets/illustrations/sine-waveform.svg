@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 104" fill="none">
+  <!-- Frame & axes -->
+  <rect x="12" y="8" width="178" height="88" rx="6" stroke="currentColor" stroke-opacity="0.18" stroke-width="1"/>
+  <line x1="20" y1="52" x2="186" y2="52" stroke="currentColor" stroke-opacity="0.4" stroke-width="1"/>
+  <line x1="20" y1="14" x2="20" y2="90" stroke="currentColor" stroke-opacity="0.4" stroke-width="1"/>
+  <line x1="53.2" y1="49.5" x2="53.2" y2="54.5" stroke="currentColor" stroke-opacity="0.35" stroke-width="1"/>
+  <line x1="86.4" y1="49.5" x2="86.4" y2="54.5" stroke="currentColor" stroke-opacity="0.35" stroke-width="1"/>
+  <line x1="119.6" y1="49.5" x2="119.6" y2="54.5" stroke="currentColor" stroke-opacity="0.35" stroke-width="1"/>
+  <line x1="152.8" y1="49.5" x2="152.8" y2="54.5" stroke="currentColor" stroke-opacity="0.35" stroke-width="1"/>
+  <line x1="186" y1="49.5" x2="186" y2="54.5" stroke="currentColor" stroke-opacity="0.35" stroke-width="1"/>
+  <!-- Exponential damping envelopes -->
+  <path d="M20 16 L24.1 18.1 L28.3 20.1 L32.5 21.9 L36.6 23.7 L40.8 25.3 L44.9 26.9 L49 28.3 L53.2 29.7 L57.4 31 L61.5 32.2 L65.7 33.4 L69.8 34.5 L74 35.5 L78.1 36.5 L82.2 37.4 L86.4 38.2 L90.5 39 L94.7 39.8 L98.8 40.5 L103 41.2 L107.2 41.8 L111.3 42.4 L115.4 42.9 L119.6 43.5 L123.8 44 L127.9 44.4 L132.1 44.9 L136.2 45.3 L140.3 45.7 L144.5 46 L148.7 46.4 L152.8 46.7 L156.9 47 L161.1 47.3 L165.2 47.6 L169.4 47.8 L173.6 48.1 L177.7 48.3 L181.8 48.5 L186 48.7" stroke="var(--link, currentColor)" stroke-opacity="0.42" stroke-width="1" stroke-dasharray="3 3"/>
+  <path d="M20 88 L24.1 85.9 L28.3 83.9 L32.5 82.1 L36.6 80.3 L40.8 78.7 L44.9 77.1 L49 75.7 L53.2 74.3 L57.4 73 L61.5 71.8 L65.7 70.6 L69.8 69.5 L74 68.5 L78.1 67.5 L82.2 66.6 L86.4 65.8 L90.5 65 L94.7 64.2 L98.8 63.5 L103 62.8 L107.2 62.2 L111.3 61.6 L115.4 61.1 L119.6 60.5 L123.8 60 L127.9 59.6 L132.1 59.1 L136.2 58.7 L140.3 58.3 L144.5 58 L148.7 57.6 L152.8 57.3 L156.9 57 L161.1 56.7 L165.2 56.4 L169.4 56.2 L173.6 55.9 L177.7 55.7 L181.8 55.5 L186 55.3" stroke="var(--link, currentColor)" stroke-opacity="0.42" stroke-width="1" stroke-dasharray="3 3"/>
+  <!-- Sample stems -->
+  <line x1="32.5" y1="52" x2="32.5" y2="21.9" stroke="var(--link, currentColor)" stroke-opacity="0.4" stroke-width="1"/>
+  <circle cx="32.5" cy="21.9" r="2.4" fill="var(--surface-1, #ffffff)" stroke="var(--brand, #bd4a06)" stroke-width="1.5"/>
+  <line x1="57.2" y1="52" x2="57.2" y2="73" stroke="var(--link, currentColor)" stroke-opacity="0.4" stroke-width="1"/>
+  <circle cx="57.2" cy="73" r="2.4" fill="var(--surface-1, #ffffff)" stroke="var(--brand, #bd4a06)" stroke-width="1.5"/>
+  <line x1="82.1" y1="52" x2="82.1" y2="37.3" stroke="var(--link, currentColor)" stroke-opacity="0.4" stroke-width="1"/>
+  <circle cx="82.1" cy="37.3" r="2.4" fill="var(--surface-1, #ffffff)" stroke="var(--brand, #bd4a06)" stroke-width="1.5"/>
+  <line x1="106.8" y1="52" x2="106.8" y2="62.3" stroke="var(--link, currentColor)" stroke-opacity="0.4" stroke-width="1"/>
+  <circle cx="106.8" cy="62.3" r="2.4" fill="var(--surface-1, #ffffff)" stroke="var(--brand, #bd4a06)" stroke-width="1.5"/>
+  <line x1="131.7" y1="52" x2="131.7" y2="44.8" stroke="var(--link, currentColor)" stroke-opacity="0.4" stroke-width="1"/>
+  <circle cx="131.7" cy="44.8" r="2.4" fill="var(--surface-1, #ffffff)" stroke="var(--brand, #bd4a06)" stroke-width="1.5"/>
+  <line x1="156.5" y1="52" x2="156.5" y2="57" stroke="var(--link, currentColor)" stroke-opacity="0.4" stroke-width="1"/>
+  <circle cx="156.5" cy="57" r="2.4" fill="var(--surface-1, #ffffff)" stroke="var(--brand, #bd4a06)" stroke-width="1.5"/>
+  <!-- Primary damped sine trace -->
+  <path d="M20 52 L22.1 42.9 L24.1 35 L26.2 28.7 L28.3 24.3 L30.4 22 L32.5 21.9 L34.5 23.9 L36.6 27.6 L38.7 32.7 L40.8 38.8 L42.8 45.5 L44.9 52.2 L47 58.5 L49 64 L51.1 68.4 L53.2 71.4 L55.3 72.9 L57.4 73 L59.4 71.6 L61.5 69 L63.6 65.4 L65.7 61.1 L67.7 56.4 L69.8 51.7 L71.9 47.3 L74 43.5 L76 40.5 L78.1 38.4 L80.2 37.4 L82.2 37.4 L84.3 38.4 L86.4 40.2 L88.5 42.8 L90.5 45.8 L92.6 49 L94.7 52.3 L96.8 55.4 L98.8 58 L100.9 60.1 L103 61.5 L105.1 62.2 L107.2 62.2 L109.2 61.5 L111.3 60.2 L113.4 58.4 L115.4 56.3 L117.5 54 L119.6 51.7 L121.7 49.6 L123.8 47.7 L125.8 46.3 L127.9 45.3 L130 44.8 L132.1 44.9 L134.1 45.4 L136.2 46.3 L138.3 47.6 L140.3 49.1 L142.4 50.7 L144.5 52.3 L146.6 53.7 L148.7 55 L150.7 56 L152.8 56.7 L154.9 57 L156.9 57 L159 56.6 L161.1 55.9 L163.2 55.1 L165.2 54 L167.3 52.9 L169.4 51.8 L171.5 50.8 L173.6 49.9 L175.6 49.2 L177.7 48.7 L179.8 48.5 L181.8 48.5 L183.9 48.8 L186 49.3" stroke="var(--brand, #bd4a06)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
