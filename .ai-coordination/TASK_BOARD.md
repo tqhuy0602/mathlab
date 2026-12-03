@@ -8,9 +8,9 @@ Lifecycle: TODO → ASSIGNED → IN_PROGRESS → REVIEW → DONE
 | T1 | Antigravity | Design system, page specs, SVG assets | T0 | DONE |
 | T1R | Claude | Review/approve T1 | T1 | DONE |
 | T2 | Codex | Foundation: tokens, primitives, focus/motion, AppShell, auth pages | T1R | DONE |
-| T3 | Codex (A) | Problem bank, profile, exam placeholder, admin users | T2 | ASSIGNED |
-| T4 | Codex (B) | Workspace, editor chrome, console, grading view; split monolith | T2 | ASSIGNED |
-| T5 | Antigravity | Visual QA sweep (after screenshots) → QA_REPORT findings | T3, T4 | TODO |
+| T3 | Codex (A) | Problem bank, profile, exam placeholder, admin users | T2 | DONE |
+| T4 | Codex (B) | Workspace, editor chrome, console, grading view; split monolith | T2 | DONE |
+| T5 | Antigravity | Visual QA sweep (after screenshots) → QA_REPORT findings | T3, T4 | ASSIGNED |
 | T6 | Codex | Fix QA findings | T5 | TODO |
 | T7 | Claude | Integration, flow tests, acceptance, changelog | T6 | TODO |
 
@@ -66,3 +66,11 @@ Full task cards are written by Claude after T1R (design approval) — see AGENT_
 - **Deliverables:** `ProblemWorkspacePage.tsx` ≤ 300 lines composing feature components (TopBar, ProblemPane [statement, hints disclosure, rubric ledger, solution, submissions], EditorPane [file tabs, toolbar], ConsolePane [verdict, command window, figure, workspace vars, input], StatusBar); verdict micro-interaction (score count-up + criteria reveal, reduced-motion aware); console empty states; responsive per spec (tabs 768–1023, 3-tab mobile + symbol bar); theme menu notice for forced-dark.
 - **Acceptance:** MASTER_PLAN §5; `flows.py` all PASS (Run prints 2450, Submit 10/10); keyboard shortcuts Ctrl/⌘ Enter, Ctrl/⌘ Shift Enter, Esc unchanged; no change to API/engine/worker calls.
 - **Validation:** `pnpm --filter @mlab/web typecheck && pnpm --filter @mlab/web build`.
+
+## T5 — Visual QA
+- **Agent:** Antigravity · **Status:** ASSIGNED
+- **Objective:** Compare `screenshots/before/` vs `screenshots/after/` (and live app at http://localhost:5173) against DESIGN_SYSTEM.md + specs; report concrete, prioritised defects for Codex.
+- **Allowed files:** `.ai-coordination/QA_REPORT.md` ("Findings (Antigravity, T5)" section only), `.ai-coordination/screenshots/qa/**`, append to AGENT_HANDOFF.md.
+- **Deliverables:** findings table: ID (QA-n), severity (P1 blocks acceptance / P2 visible inconsistency / P3 polish), page + viewport + theme, screenshot reference, what is wrong vs which spec/token line, exact fix (file + selector/component + values). Also: list spec items not implemented.
+- **Acceptance:** every finding reproducible from a named screenshot or URL; no code changes.
+- **Validation:** `THEME_KEY=mlab_theme python3 tools/ui-snap/snap.py .ai-coordination/screenshots/qa` for any new captures (accounts: 25125053/SinhVien2026, admin/AdminPass123).

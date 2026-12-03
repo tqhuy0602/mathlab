@@ -1,0 +1,255 @@
+.scroll {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-4) var(--space-5) var(--space-6);
+  overflow-wrap: anywhere;
+}
+
+.scroll:focus-visible {
+  outline-offset: -3px;
+}
+
+.statementHeader {
+  margin-bottom: var(--space-4);
+}
+
+.titleRow,
+.metadata {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.titleRow {
+  align-items: flex-start;
+}
+
+.titleRow h1 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.titleRow > :global(.ui-status-icon) {
+  flex: none;
+  margin-top: 6px;
+}
+
+.metadata {
+  flex-wrap: wrap;
+  margin-top: var(--space-2);
+  color: var(--text-2);
+  font-size: var(--text-micro-size);
+  line-height: var(--text-micro-lh);
+}
+
+.disclosures {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-5);
+}
+
+.eyebrow {
+  margin: 0 0 var(--space-2);
+  color: var(--text-2);
+  font: 600 var(--text-eyebrow-size)/var(--text-eyebrow-lh) var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.expected,
+.hints {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.expected {
+  border-left: 2px solid var(--link);
+}
+
+.disclosureHeading {
+  margin: 0;
+}
+
+.disclosure {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 40px;
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--text-1);
+  font-size: var(--text-small-size);
+  line-height: var(--text-small-lh);
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+}
+
+.disclosure > svg {
+  flex: none;
+  color: var(--text-2);
+}
+
+.expected .disclosure {
+  min-height: 36px;
+  background: var(--surface-2);
+  justify-content: space-between;
+}
+
+.disclosure:hover {
+  background: var(--surface-2);
+}
+
+.expected .disclosure:hover {
+  background: var(--surface-3);
+}
+
+.disclosure:focus-visible {
+  outline-offset: -3px;
+  border-radius: var(--radius-sm);
+}
+
+.chevron {
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.disclosure[data-state='open'] .chevron {
+  transform: rotate(180deg);
+}
+
+.disclosureBody {
+  padding: var(--space-2) var(--space-3) var(--space-3);
+}
+
+.hint + .hint {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.hintTitle {
+  flex: 1;
+}
+
+.penalty {
+  padding: 1px 6px;
+  background: var(--surface-2);
+  border-radius: var(--radius-pill);
+  color: var(--text-2);
+  font: 500 var(--text-micro-size)/var(--text-micro-lh) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.unlockHint {
+  font-size: var(--text-small-size);
+  color: var(--text-2);
+}
+
+.unlockHint p {
+  margin: 0 0 var(--space-2);
+}
+
+.rubric {
+  margin-top: var(--space-5);
+}
+
+.ledger {
+  margin: 0;
+  padding: 0;
+  border-block: 1px solid var(--border);
+  list-style: none;
+}
+
+.ledger li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 2px;
+  font-size: var(--text-small-size);
+  line-height: var(--text-small-lh);
+}
+
+.ledger li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.criterion {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.criterion::before {
+  content: '';
+  flex: none;
+  align-self: center;
+  width: 4px;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--text-3);
+}
+
+.weight {
+  color: var(--text-2);
+  font: var(--text-micro-size)/var(--text-micro-lh) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.solutionWarning {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--warn) 32%, transparent);
+  border-radius: var(--radius-sm);
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: var(--text-small-size);
+  line-height: var(--text-small-lh);
+}
+
+.emptySubmissions :global(.ui-illustration) {
+  width: 88px;
+}
+
+.submissions th:last-child,
+.submissions td:last-child {
+  text-align: right;
+}
+
+.submissions tbody tr {
+  cursor: pointer;
+}
+
+.historyButton {
+  padding: var(--space-1) 0;
+  border: 0;
+  background: transparent;
+  color: var(--link);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+  cursor: pointer;
+}
+
+.historyButton:hover {
+  text-decoration: underline;
+}
+
+@media (width < 768px) {
+  .scroll {
+    padding-inline: var(--space-4);
+  }
+
+  .submissions th,
+  .submissions td {
+    padding-inline: var(--space-2);
+  }
+}

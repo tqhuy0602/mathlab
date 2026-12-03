@@ -80,3 +80,77 @@ Import from `../ui` in page files. Native props and refs pass through on the und
 ## 2026-12-04 · Claude · T2 review — APPROVED
 Only T2-owned files changed (frozen logic untouched). Typecheck + build green; initial JS 173.9 KB gzip (≤ 250). `tools/ui-snap/flows.py` 16/16 PASS (auth, URL filters, empty state, focus ring, Run=2450, Submit 10/10, no 390px overflow on 4 routes, admin). Screenshot sweep `screenshots/after-t2/`: 0 page errors. T3 and T4 released in parallel (disjoint ownership).
 Follow-up (not blocking): after first-login password change the app goes straight to `/problems` (pre-existing behaviour; spec's optional profile step not implemented — out of scope, logged).
+
+## 2026-12-04 · Codex (session A) → Claude · T3 (COMPLETE)
+
+### Files and page changes
+
+- `apps/web/src/pages/ProblemsPage.tsx` and `problems/{ProblemFilters,ProblemList,ProblemProgress}.tsx` plus `problems/ProblemsPage.module.css` implement the chip strip, Radix filters, sortable table with a two-line excerpt tooltip, mobile cards, sticky progress rail, and illustrated empty states. The progress rail moves above results on tablet and below the cards on mobile. Filter reset returns focus to search. The problem query key, URL parameters, replacement navigation, sort rules, and random selection follow the existing behavior.
+- `apps/web/src/pages/ProfilePage.tsx` and `profile/{ProfileProgress.tsx,ProfilePage.module.css}` add the monogram, metric strip, XP bar, and account ledger with the existing exam date. The actions use the existing problem bank and admin routes, with a danger-ghost logout and the existing login redirect.
+- `apps/web/src/pages/ExamPlaceholderPage.tsx` and `exam/ExamPlaceholderPage.module.css` add the exam-clock illustration, responsive 4 × 2.5-point structure card, and the existing CTA to the problem bank.
+- `apps/web/src/pages/AdminUsersPage.tsx` and `admin/{AdminAuditLog,AdminTableState,AdminUserDialogs,AdminUserFilters,AdminUsersTable,CsvImportDialog,UserActionsMenu}.tsx`, `admin/adminUserDetails.ts`, and `admin/{AdminDialogs,AdminUsersPage}.module.css` rebuild the tabs, filters, tables, and mobile cards. The dialogs retain the existing admin API payloads, CSV preview and download, account actions, and one-time credential flow. The user and audit queries retain their existing keys, filters, invalidations, and audit limit.
+
+### Page-local primitives
+
+- `SortHeading` supplies table sort buttons with directional icons and `aria-sort`.
+- `UserActionsMenu` composes Radix DropdownMenu with the T2 IconButton and manages keyboard focus when an action opens a dialog.
+- `CsvFileInput` styles a native file input as a focusable CSV upload row, and `AdminFormError` renders validation messages as an alert.
+- The responsive loading layouts, password copy feedback, avatar monogram, and progress entry animations are local to their pages.
+
+### Legacy CSS references retired by T3
+
+- Layout and progress — `.page-header`, `.page-title`, `.panel`, `.problems-layout`, `.topic-chips`, `.filter-bar`, `.filter-search`, `.filter-select`, `.data-table-wrap`, `.data-table`, `.table-sort-btn`, `.problem-title-link`, `.desktop-problems-table`, `.col-topic`, `.mobile-problem-cards`, `.mobile-problem-card`, `.progress-card`, `.progress-ring-row`, `.progress-level-row`, `.progress-level-head`, `.progress-track`, `.progress-fill`.
+- Controls and feedback — `.chip`, `.chip-active`, `.chip-count`, `.input-wrap`, `.input-leading`, `.input-with-leading`, `.input`, `.select`, `.textarea`, `.field`, `.field-label`, `.auth-form`, `.icon-btn`, `.icon-btn-sm`, `.badge`, `.badge-neutral`, `.badge-brand`, `.badge-ok`, `.badge-warn`, `.badge-bad`, `.alert`, `.alert-bad`.
+- Menus, tabs, and dialogs — `.tooltip-content`, `.tabs-list`, `.tabs-trigger`, `.dropdown-content`, `.dropdown-item`, `.dropdown-item-danger`, `.dropdown-separator`, `.dialog-overlay`, `.dialog-content`, `.dialog-content-lg`, `.dialog-header`, `.dialog-title`, `.dialog-desc`, `.dialog-footer`, `.temp-password-box`.
+- These are page-scope removals. Check remaining callers after T4 before removing selectors from `styles/legacy.css`.
+
+### Validation and open issues
+
+- `pnpm --filter @mlab/web typecheck && pnpm --filter @mlab/web build`, root `pnpm typecheck`, and root `pnpm test` passed. Initial JavaScript was 176.71 kB gzip across the entry and Radix preload.
+- Mocked Chromium checks passed for all four pages, including the 390 px layouts, keyboard filters and dialogs, reduced motion, problem URL synchronization and retry, account mutations, copy feedback, and CSV preview and downloads. The four pages produced no browser page errors.
+- The live `tools/ui-snap/flows.py` run is pending. Default Chromium launch hit a sandbox permission error, and Chromium with a single process reached the first navigation but received `ERR_ACCESS_DENIED` from `localhost:5173`. The seeded live check remains part of integration.
+
+## 2026-12-04 · Codex (session B) → Claude · T4 (COMPLETE)
+
+### Files and component tree
+
+- `apps/web/src/pages/ProblemWorkspacePage.tsx` is 277 lines. It composes the responsive workspace, loading and unavailable states, and dialogs.
+- `apps/web/src/features/workspace/` contains `TopBar`, `ProblemPane`, `EditorPane`, `StatusBar`, `WorkspaceDialogs`, their CSS modules, and `dialogFocus.ts`. `useWorkspaceSession.ts`, `useWorkspaceDocument.ts`, and `useWorkspaceShortcuts.ts` hold the existing queries, worker actions, draft hydration and autosave, mutations, and shortcuts.
+- `apps/web/src/components/workspace/` updates `ConsolePanel`, `GradingView`, `FigureCanvas`, and `MatlabEditor` with four matching CSS modules. `matlabLanguage.ts` maps builtin names and separators to CodeMirror highlight tags.
+
+```text
+ProblemWorkspacePage
+├─ TopBar → navigation, theme menu, run/stop, submit, stopwatch
+├─ ProblemDrawer
+├─ Responsive Tabs / SplitPane
+│  ├─ ProblemPane → Statement → disclosures and rubric ledger
+│  │              → Solution and confirmation
+│  │              → Submissions
+│  └─ EditorPane → file tabs, toolbar, MatlabEditor, mobile symbol bar
+│     ConsolePanel → GradePanel → VerdictBanner and CheckList
+│                  → Command Window, FigureCard, WorkspaceVariables, ConsoleInputs
+├─ StatusBar
+└─ ShortcutsDialog and SubmissionDialog
+```
+
+### Workspace-local primitives
+
+- Statement disclosures use Radix Accordion with the expected-output accent, grouped hints, and a static rubric ledger.
+- Editor file tabs use T2 Tabs with local file styling. The mobile symbol bar inserts into the current CodeMirror selection. WorkspaceThemeMenu adds the forced-dark notice and uses the existing theme choices on desktop and in the mobile menu.
+- Grading uses a reduced-motion-aware score count-up and criteria reveal. Check rows with details expand as buttons. Other rows render as static ledger entries. The local dialog focus helper gives Escape priority on opening by avoiding automatic focus on the close button's tooltip.
+- Shared SplitPane, MarkdownView, and T2 primitives remain in use. The console header stays accessible when collapsed, and desktop focus mode keeps the editor mounted.
+
+### Legacy CSS references retired by T4
+
+- Workspace layout and editor — `.workspace-root`, `.workspace-topbar*`, `.workspace-body`, `.workspace-tablet-*`, `.workspace-mobile-*`, `.workspace-statusbar*`, `.pane-surface`, `.pane-scroll`, `.editor-header`, `.editor-body`, `.file-tab*`, and `.mobile-symbol-*`.
+- Problem and results — `.accordion-*`, `.console-output`, `.console-prompt-*`, `.verdict-banner*`, `.check-item*`, `.check-diff-*`, and `.figure-*`.
+- Workspace controls now use T2 classes in place of legacy `.tabs-*`, `.badge*`, `.alert*`, `.dialog-*`, `.drawer-content`, `.dropdown-*`, `.data-table*`, `.icon-btn*`, `.stat-pill*`, `.input`, `.kbd`, and legacy brand controls. Review app-wide callers before deleting these selectors. Shared `.split-pane*`, `.split-divider*`, and `.prose` still have workspace callers.
+
+### Validation and open issues
+
+- `pnpm --filter @mlab/web typecheck && pnpm --filter @mlab/web build`, root `pnpm typecheck`, root `pnpm test`, and `git diff --check` passed. Initial JavaScript is **176.72 kB gzip** across the entry and Radix preload.
+- Chromium against the built app printed **2450** with the real worker for `S = 0; for k = 2:2:98, S = S + k; end, S`. A mocked Submit returned an accepted **10/10** and received one request from Ctrl+Shift+Enter. The checks also exercised draft saving, the hint and solution confirmations, history, Figure zoom, the variable inspector, `input()`, F11, Ctrl+J, Esc Stop, theme selection, and the 390/768/1024/1280 px layouts.
+- The seeded live-API Playwright pass remains with Claude. The workspace shell could run Chromium against routed fixtures, while the sandbox denied direct access to the localhost server. Multi-file runtime errors retain their location in Command Window. Editor runtime markers apply to single-file runs because the engine supplies line and column without a filename.
+
+## 2026-12-04 · Claude · T3 + T4 review — APPROVED
+Ownership respected by both parallel sessions (no cross-edits; handoff entries intact). Typecheck + build green; initial JS 132 KB gzip index (+ lazy chunks). `ProblemWorkspacePage.tsx` 1526 → 277 lines. `flows.py` 16/16 PASS against live API (Run 2450, Submit 10/10). Sweep `screenshots/after/`: 0 page errors. Released T5 (visual QA).

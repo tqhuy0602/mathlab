@@ -15,20 +15,13 @@ import {
   indentWithTab,
   toggleComment,
 } from '@codemirror/commands';
-import {
-  bracketMatching,
-  HighlightStyle,
-  syntaxHighlighting,
-} from '@codemirror/language';
-import {
-  autocompletion,
-  type Completion,
-  type CompletionContext,
-} from '@codemirror/autocomplete';
-import { linter, lintGutter, type Diagnostic } from '@codemirror/lint';
+import { bracketMatching, HighlightStyle, syntaxHighlighting } from '@codemirror/language';
+import { autocompletion, type Completion, type CompletionContext } from '@codemirror/autocomplete';
+import { forceLinting, linter, lintGutter, type Diagnostic } from '@codemirror/lint';
 import { tags } from '@lezer/highlight';
-import { builtinDocs, parse, type BuiltinDoc } from '@mlab/engine';
+import { builtinDocs, parse, type BuiltinDoc, type EngineError } from '@mlab/engine';
 import { formatMatlabCode, matlabLanguage } from './matlabLanguage';
+import styles from './MatlabEditor.module.css';
 
 const FALLBACK_DOCS: BuiltinDoc[] = [
   { name: 'disp', signature: 'disp(X)', description: 'In giá trị ra Command Window', example: "disp('Xin chào')", group: 'io' },
@@ -68,16 +61,12 @@ const BUILTIN_COMPLETIONS: Completion[] = ALL_DOCS.map((doc) => ({
   detail: doc.signature,
   info: () => {
     const el = document.createElement('div');
-    el.style.maxWidth = '280px';
-    el.style.fontSize = '12px';
-    el.style.lineHeight = '1.5';
+    el.className = styles.completionDoc ?? '';
     const desc = document.createElement('div');
     desc.textContent = doc.description;
     const ex = document.createElement('code');
     ex.textContent = doc.example;
-    ex.style.display = 'block';
-    ex.style.marginTop = '4px';
-    ex.style.opacity = '0.85';
+    ex.className = styles.docExample ?? '';
     el.appendChild(desc);
     if (doc.example) el.appendChild(ex);
     return el;
@@ -111,21 +100,14 @@ const matlabHover = hoverTooltip((view, pos) => {
     above: true,
     create() {
       const dom = document.createElement('div');
-      dom.style.padding = '8px 10px';
-      dom.style.maxWidth = '320px';
-      dom.style.fontFamily = 'var(--font-sans)';
-      dom.style.fontSize = '12.5px';
-      dom.style.lineHeight = '1.45';
-      dom.style.color = 'var(--text-1)';
+      dom.className = styles.hoverDoc ?? '';
 
       const sig = document.createElement('div');
-      sig.style.fontFamily = 'var(--font-mono)';
-      sig.style.fontWeight = '600';
-      sig.style.color = 'var(--code-builtin)';
+      sig.className = styles.docSignature ?? '';
       sig.textContent = doc.signature;
 
       const desc = document.createElement('div');
-      desc.style.marginTop = '4px';
+      desc.className = styles.docDescription ?? '';
       desc.textContent = doc.description;
 
       dom.appendChild(sig);
@@ -133,12 +115,7 @@ const matlabHover = hoverTooltip((view, pos) => {
 
       if (doc.example) {
         const ex = document.createElement('pre');
-        ex.style.margin = '6px 0 0 0';
-        ex.style.padding = '4px 6px';
-        ex.style.borderRadius = '4px';
-        ex.style.background = 'var(--surface-2)';
-        ex.style.fontFamily = 'var(--font-mono)';
-        ex.style.fontSize = '11.5px';
+        ex.className = styles.docExample ?? '';
         ex.textContent = doc.example;
         dom.appendChild(ex);
       }
@@ -148,46 +125,35 @@ const matlabHover = hoverTooltip((view, pos) => {
   };
 });
 
-const matlabLinter = linter(
-  (view): Diagnostic[] => {
-    const code = view.state.doc.toString();
-    if (!code.trim()) return [];
-    try {
-      const res = parse(code);
-      if (!res.errors || res.errors.length === 0) return [];
-      const diagnostics: Diagnostic[] = [];
-      for (const err of res.errors) {
-        const lineNum = Math.min(
-          view.state.doc.lines,
-          Math.max(1, err.pos?.line ?? 1),
-        );
-        const line = view.state.doc.line(lineNum);
-        const col = Math.max(1, err.pos?.col ?? 1);
-        const from = Math.min(line.to, line.from + col - 1);
-        const to = Math.min(line.to, Math.max(from + 1, line.to));
-        diagnostics.push({
-          from,
-          to,
-          severity: 'error',
-          message: err.message,
-        });
-      }
-      return diagnostics;
-    } catch {
-      // Engine parse() may not be implemented yet or throw; fail gracefully
-      return [];
-    }
-  },
-  { delay: 450 },
-);
+function matlabDiagnostics(view: EditorView, runtimeError?: EngineError): Diagnostic[] {
+  const code = view.state.doc.toString();
+  if (!code.trim()) return [];
+  try {
+    const { errors } = parse(code);
+    const problems = errors.length > 0 ? errors : runtimeError ? [runtimeError] : [];
+    return problems.map((error) => {
+      const lineNumber = Math.min(view.state.doc.lines, Math.max(1, error.pos?.line ?? 1));
+      const line = view.state.doc.line(lineNumber);
+      const from = Math.min(line.to, line.from + Math.max(1, error.pos?.col ?? 1) - 1);
+      return {
+        from,
+        to: Math.min(line.to, from + 1),
+        severity: 'error',
+        message: error.message,
+      };
+    });
+  } catch {
+    return [];
+  }
+}
 
 const matlabHighlightStyle = HighlightStyle.define([
   { tag: tags.keyword, color: 'var(--code-keyword)', fontWeight: '500' },
   { tag: tags.string, color: 'var(--code-string)' },
   { tag: tags.comment, color: 'var(--code-comment)', fontStyle: 'italic' },
   { tag: tags.number, color: 'var(--code-number)' },
-  { tag: tags.standard(tags.name), color: 'var(--code-builtin)' },
-  { tag: tags.operator, color: 'var(--code-operator)' },
+  { tag: tags.standard(tags.variableName), color: 'var(--code-builtin)' },
+  { tag: [tags.operator, tags.punctuation], color: 'var(--code-operator)' },
   { tag: tags.meta, color: 'var(--text-3)' },
 ]);
 
@@ -200,17 +166,37 @@ function createBaseTheme(fontSize: number) {
       fontSize: `${fontSize}px`,
       fontFamily: 'var(--font-mono)',
     },
+    '&.cm-focused': {
+      outline: 'none',
+    },
+    '&:has(.cm-content:focus-visible)': {
+      outline: '2px solid var(--focus-ring)',
+      outlineOffset: '-2px',
+    },
     '.cm-content': {
       fontFamily: 'var(--font-mono)',
       lineHeight: '1.55',
-      padding: '10px 0',
+      padding: 'var(--space-2) 0',
       caretColor: 'var(--brand)',
     },
     '.cm-gutters': {
       backgroundColor: 'var(--code-gutter)',
-      color: 'var(--text-3)',
+      color: 'var(--text-2)',
       borderRight: '1px solid var(--border)',
       fontFamily: 'var(--font-mono)',
+    },
+    '.cm-line': {
+      padding: '0 var(--space-2)',
+    },
+    '.cm-gutterElement': {
+      padding: '0 var(--space-2) 0 var(--space-1)',
+    },
+    '.cm-matchingBracket': {
+      backgroundColor: 'var(--link-soft)',
+      outline: '1px solid var(--link)',
+    },
+    '.cm-nonmatchingBracket': {
+      backgroundColor: 'var(--bad-soft)',
     },
     '.cm-activeLine': {
       backgroundColor: 'var(--code-active-line)',
@@ -219,7 +205,7 @@ function createBaseTheme(fontSize: number) {
       backgroundColor: 'var(--code-active-line)',
       color: 'var(--text-1)',
     },
-    '&.cm-focused .cm-selectionBackground, ::selection': {
+    '.cm-selectionBackground, .cm-content ::selection': {
       backgroundColor: 'var(--code-selection)',
     },
     '.cm-cursor': {
@@ -228,8 +214,28 @@ function createBaseTheme(fontSize: number) {
     '.cm-tooltip': {
       backgroundColor: 'var(--surface-1)',
       border: '1px solid var(--border)',
-      borderRadius: '6px',
+      borderRadius: 'var(--radius-sm)',
       boxShadow: 'var(--shadow-1)',
+    },
+    '.cm-tooltip-autocomplete > ul': {
+      fontFamily: 'var(--font-mono)',
+      maxWidth: 'min(440px, calc(100vw - 24px))',
+    },
+    '.cm-lintRange-error': {
+      backgroundImage: 'none',
+      textDecoration: 'underline wavy var(--bad)',
+      textUnderlineOffset: '2px',
+    },
+    '.cm-lintPoint-error::after, .cm-diagnostic-error': {
+      borderColor: 'var(--bad)',
+    },
+    '.cm-lint-marker-error': {
+      content: 'normal',
+      backgroundColor: 'var(--bad)',
+      borderRadius: 'var(--radius-pill)',
+      width: '6px',
+      height: '6px',
+      margin: '7px 2px',
     },
     '.cm-tooltip-autocomplete > ul > li[aria-selected]': {
       backgroundColor: 'var(--link-soft)',
@@ -247,7 +253,7 @@ function handleMatlabEnter(view: EditorView): boolean {
   const before = line.text.slice(0, sel.head - line.from);
   const after = line.text.slice(sel.head - line.from);
   const indentMatch = before.match(/^(\s*)/);
-  const baseIndent = indentMatch ? indentMatch[1] ?? '' : '';
+  const baseIndent = indentMatch ? (indentMatch[1] ?? '') : '';
 
   const blockStartRe = /^\s*(?:for|while|if|switch|function|try)\b/;
   if (blockStartRe.test(before) && after.trim() === '') {
@@ -281,6 +287,7 @@ export interface MatlabEditorProps {
   onChange: (next: string) => void;
   fontSize?: number;
   readOnly?: boolean;
+  runtimeError?: EngineError;
   onCursorChange?: (pos: { line: number; col: number }) => void;
   onRun?: () => void;
   onSubmit?: () => void;
@@ -292,6 +299,7 @@ export function MatlabEditor({
   onChange,
   fontSize = 13.5,
   readOnly = false,
+  runtimeError,
   onCursorChange,
   onRun,
   onSubmit,
@@ -301,6 +309,7 @@ export function MatlabEditor({
   const viewRef = useRef<EditorView | null>(null);
   const themeCompRef = useRef(new Compartment());
   const readOnlyCompRef = useRef(new Compartment());
+  const runtimeErrorRef = useRef(runtimeError);
 
   const callbacksRef = useRef({ onChange, onCursorChange, onRun, onSubmit });
   callbacksRef.current = { onChange, onCursorChange, onRun, onSubmit };
@@ -348,6 +357,13 @@ export function MatlabEditor({
     const state = EditorState.create({
       doc: value,
       extensions: [
+        EditorView.contentAttributes.of({ 'aria-label': 'Trình soạn thảo MATLAB' }),
+        EditorState.phrases.of({
+          Completions: 'Gợi ý hoàn thành mã',
+          Diagnostics: 'Lỗi trong mã',
+          close: 'Đóng',
+          'No diagnostics': 'Không phát hiện lỗi',
+        }),
         lineNumbers(),
         highlightActiveLineGutter(),
         highlightActiveLine(),
@@ -358,7 +374,7 @@ export function MatlabEditor({
         autocompletion({ override: [matlabCompletions] }),
         matlabHover,
         lintGutter(),
-        matlabLinter,
+        linter((view) => matlabDiagnostics(view, runtimeErrorRef.current), { delay: 450 }),
         customKeymap,
         keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
         themeCompRef.current.of(createBaseTheme(fontSize)),
@@ -429,5 +445,10 @@ export function MatlabEditor({
     });
   }, [readOnly]);
 
-  return <div ref={hostRef} className="editor-body" />;
+  useEffect(() => {
+    runtimeErrorRef.current = runtimeError;
+    if (viewRef.current) forceLinting(viewRef.current);
+  }, [runtimeError]);
+
+  return <div ref={hostRef} className={styles.host} />;
 }

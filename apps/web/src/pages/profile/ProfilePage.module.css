@@ -1,0 +1,250 @@
+.header {
+  margin-bottom: var(--space-5);
+}
+
+.header h1 {
+  margin: 0;
+  font-size: var(--text-h1-size);
+  line-height: var(--text-h1-lh);
+  letter-spacing: -0.02em;
+}
+
+.header p {
+  margin: var(--space-1) 0 0;
+  color: var(--text-2);
+  font-size: var(--text-small-size);
+  line-height: var(--text-small-lh);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+  align-items: start;
+  gap: var(--space-6);
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 104px;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  border-bottom: 1px solid var(--border-subtle);
+  background-color: var(--surface-2);
+  overflow-wrap: anywhere;
+}
+
+.identity .monogram {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background-color: var(--surface-2);
+  font-size: var(--text-h2-size);
+  font-weight: 700;
+}
+
+.person,
+.personSkeleton {
+  flex: 1;
+  min-width: 0;
+}
+
+.personSkeleton {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.person h2 {
+  margin: 0;
+  font-size: var(--text-h2-size);
+  line-height: var(--text-h2-lh);
+  font-weight: 700;
+}
+
+.personMeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin-top: var(--space-1);
+  color: var(--text-2);
+  font-size: var(--text-small-size);
+  line-height: var(--text-small-lh);
+}
+
+.wireframe {
+  flex: 0 0 132px;
+  opacity: 0.3;
+}
+
+.wireframe svg {
+  max-height: 72px;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.metrics > div {
+  min-width: 0;
+  padding: var(--space-4) var(--space-5);
+}
+
+.metrics > div + div {
+  border-inline-start: 1px solid var(--border-subtle);
+}
+
+.metrics dt {
+  margin-bottom: var(--space-1);
+  color: var(--text-2);
+  font-size: var(--text-micro-size);
+  line-height: var(--text-micro-lh);
+}
+
+.metrics dd {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  min-height: 24px;
+  font-size: var(--text-h2-size);
+  line-height: var(--text-h2-lh);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.xp {
+  color: var(--brand);
+}
+
+.flame {
+  color: var(--warn);
+}
+
+.levelProgress {
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+
+.progressLabel {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-2);
+  color: var(--text-2);
+  font-size: var(--text-small-size);
+  line-height: var(--text-small-lh);
+}
+
+.account h2 {
+  margin: 0;
+  color: var(--text-2);
+  font: 600 var(--text-eyebrow-size)/var(--text-eyebrow-lh) var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.accountLedger,
+.ledgerSkeleton {
+  margin: var(--space-3) 0 var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: var(--text-small-size);
+  line-height: var(--text-small-lh);
+}
+
+.accountLedger > div,
+.ledgerSkeleton > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+}
+
+.accountLedger > div + div,
+.ledgerSkeleton > div + div {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.accountLedger dt {
+  color: var(--text-2);
+}
+
+.accountLedger dd {
+  margin: 0;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.logout {
+  display: grid;
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .progressBar :global(.ui-progress-fill) {
+    animation: revealLevel var(--dur-slow) var(--ease-out);
+    transform-origin: left;
+  }
+}
+
+@keyframes revealLevel {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .layout {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.9fr);
+    gap: var(--space-5);
+  }
+}
+
+@media (max-width: 1023px) {
+  .layout {
+    max-width: 680px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+}
+
+@media (max-width: 767px) {
+  .header h1 {
+    font-size: 20px;
+    line-height: 28px;
+  }
+
+  .identity {
+    min-height: 86px;
+    padding-inline: var(--space-4);
+  }
+
+  .wireframe {
+    display: none;
+  }
+
+  .metrics > div,
+  .levelProgress {
+    padding-inline: var(--space-3);
+  }
+
+  .metrics dd {
+    font-size: var(--text-h3-size);
+    line-height: 24px;
+  }
+}

@@ -1,0 +1,90 @@
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 40px;
+  flex: none;
+  min-width: 0;
+  padding-inline: var(--space-2);
+  gap: var(--space-2);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-1);
+}
+
+.files:global(.ui-tabs-list) {
+  flex: 0 1 auto;
+  min-width: 0;
+  height: 39px;
+  padding: 0 var(--space-1);
+  border: none;
+  scrollbar-width: thin;
+}
+
+.files .fileTab {
+  height: 30px;
+  flex: none;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+}
+
+.files .fileTab::after {
+  display: none;
+}
+
+.files .fileTab[data-state='active'] {
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-2);
+}
+
+.toolbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.editor:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+.symbols {
+  display: none;
+}
+
+@media (width < 768px) {
+  .symbols {
+    display: flex;
+    flex: none;
+    gap: 2px;
+    padding: var(--space-1);
+    border-top: 1px solid var(--border);
+    background: var(--surface-2);
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .symbol {
+    flex: 1 0 22px;
+    min-height: 30px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
+    background: var(--surface-1);
+    color: var(--text-1);
+    font: var(--text-small-size)/var(--text-small-lh) var(--font-mono);
+    cursor: pointer;
+  }
+
+  .symbol:active {
+    background: var(--link-soft);
+    color: var(--link);
+  }
+
+  .symbol:focus-visible {
+    outline-offset: -3px;
+  }
+}

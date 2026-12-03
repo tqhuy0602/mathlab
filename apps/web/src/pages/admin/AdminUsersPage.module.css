@@ -1,0 +1,249 @@
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  margin-bottom: var(--space-4);
+}
+
+.header h1 {
+  margin: 0;
+  font-size: var(--text-h1-size);
+  line-height: var(--text-h1-lh);
+  letter-spacing: -0.02em;
+}
+
+.header p {
+  margin: var(--space-1) 0 0;
+  color: var(--text-2);
+  font-size: var(--text-small-size);
+  line-height: var(--text-small-lh);
+}
+
+.count {
+  color: var(--text-2);
+  font-size: var(--text-h2-size);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.headerActions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: var(--space-2);
+}
+
+.tabs:global(.ui-tabs-list[data-variant='underline']) {
+  padding-inline: 0;
+  margin-bottom: var(--space-4);
+  background: transparent;
+}
+
+.filters {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.filters > * {
+  min-width: 0;
+}
+
+.search {
+  flex: 1 1 220px;
+}
+
+.cohort {
+  flex: 0 1 150px;
+}
+
+.filters .role {
+  width: 160px;
+}
+
+.filters .status {
+  width: 170px;
+}
+
+.usersTable td,
+.auditTable td {
+  overflow-wrap: anywhere;
+}
+
+.usersTable :is(td, th):nth-child(n + 3) {
+  white-space: nowrap;
+}
+
+.usersTable :is(td, th):last-child {
+  width: 1%;
+  text-align: center;
+}
+
+.username {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.timestamp {
+  color: var(--text-2);
+  font-size: var(--text-micro-size);
+  line-height: var(--text-micro-lh);
+  font-variant-numeric: tabular-nums;
+}
+
+.actionMenu {
+  min-width: min(208px, var(--radix-dropdown-menu-content-available-width, 208px));
+}
+
+.mobileCard {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  font-size: var(--text-small-size);
+  line-height: var(--text-small-lh);
+  overflow-wrap: anywhere;
+}
+
+.mobileCard p {
+  margin: 0;
+}
+
+.cardHeading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  min-height: 28px;
+  gap: var(--space-2);
+}
+
+.auditHeading {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.auditHeading time {
+  margin-inline-start: auto;
+  text-align: end;
+}
+
+.auditUsers {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-2);
+}
+
+.auditUsers svg {
+  flex-shrink: 0;
+}
+
+.auditAction:global(.ui-badge) {
+  white-space: normal;
+}
+
+.emptyUsers :global(.ui-illustration) {
+  width: 96px;
+}
+
+.emptyAudit :global(.ui-illustration) {
+  width: 88px;
+}
+
+.fetchError :global(.ui-empty-icon) {
+  color: var(--bad);
+}
+
+.cardSkeletons {
+  display: none;
+}
+
+.skeletonHead {
+  height: 36px;
+  border-bottom: 1px solid var(--border);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: var(--surface-2);
+}
+
+.skeletonRow {
+  display: grid;
+  grid-template-columns: 21fr 18fr 10fr 12fr 13fr 20fr 6fr;
+  align-items: center;
+  gap: var(--space-3);
+  height: 46px;
+  padding-inline: var(--space-3);
+}
+
+.skeletonRow[data-audit='true'] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.skeletonRow + .skeletonRow {
+  border-top: 1px solid var(--border-subtle);
+}
+
+@media (max-width: 1023px) {
+  .header {
+    flex-wrap: wrap;
+  }
+
+  .filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filters .role,
+  .filters .status {
+    width: 100%;
+  }
+
+  .clear {
+    grid-column: 2;
+    justify-self: end;
+  }
+}
+
+@media (max-width: 767px) {
+  .header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .header h1 {
+    font-size: 20px;
+    line-height: 28px;
+  }
+
+  .count {
+    font-size: var(--text-h3-size);
+  }
+
+  .headerActions,
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .search,
+  .status,
+  .clear {
+    grid-column: 1 / -1;
+  }
+
+  .tableSkeleton {
+    display: none;
+  }
+
+  .cardSkeletons {
+    display: grid;
+    gap: var(--space-2);
+  }
+}

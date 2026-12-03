@@ -1,0 +1,46 @@
+.host {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--code-bg);
+}
+
+.completionDoc,
+.hoverDoc {
+  max-width: min(320px, calc(100vw - 24px));
+  color: var(--text-1);
+  font: var(--text-micro-size)/var(--text-micro-lh) var(--font-sans);
+}
+
+.hoverDoc {
+  padding: var(--space-2);
+}
+
+.docSignature {
+  color: var(--code-builtin);
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.docDescription,
+.docExample {
+  margin: var(--space-1) 0 0;
+}
+
+.docExample {
+  display: block;
+  padding: var(--space-1);
+  border-radius: var(--radius-xs);
+  background: var(--surface-2);
+  color: var(--text-1);
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .host :global(.cm-cursorLayer) {
+    animation: none !important;
+  }
+}

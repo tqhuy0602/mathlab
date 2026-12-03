@@ -1,9 +1,10 @@
+import { focusDialogContent } from '../../features/workspace/dialogFocus';
 import { useEffect, useRef, useState } from 'react';
-import * as Dialog from '@radix-ui/react-dialog';
-import { Download, Maximize2, X } from 'lucide-react';
+import { Download, Maximize2 } from 'lucide-react';
 import type { Axes, Figure, LineSeries, SurfaceSeries } from '@mlab/engine';
-import { IconButton } from '../Button';
+import { Card, CardHeader, Dialog, IconButton } from '../../ui';
 import { useThemeStore } from '../../stores/themeStore';
+import styles from './FigureCanvas.module.css';
 
 interface Palette {
   bg: string;
@@ -12,26 +13,20 @@ interface Palette {
   grid: string;
   text: string;
   subtext: string;
+  series: string;
 }
 
-function getPalette(isDark: boolean): Palette {
-  return isDark
-    ? {
-        bg: '#151922',
-        plotBg: '#0e1116',
-        axis: '#647084',
-        grid: '#262d3a',
-        text: '#e7eaf0',
-        subtext: '#a3acba',
-      }
-    : {
-        bg: '#ffffff',
-        plotBg: '#fafbfc',
-        axis: '#586374',
-        grid: '#e1e5eb',
-        text: '#141a23',
-        subtext: '#586374',
-      };
+function getPalette(canvas: HTMLCanvasElement): Palette {
+  const style = getComputedStyle(canvas);
+  return {
+    bg: style.getPropertyValue('--surface-1').trim(),
+    plotBg: style.getPropertyValue('--code-bg').trim(),
+    axis: style.getPropertyValue('--text-2').trim(),
+    grid: style.getPropertyValue('--border').trim(),
+    text: style.getPropertyValue('--text-1').trim(),
+    subtext: style.getPropertyValue('--text-2').trim(),
+    series: style.getPropertyValue('--link').trim(),
+  };
 }
 
 function niceTicks(min: number, max: number, count = 5): number[] {
@@ -220,7 +215,7 @@ function draw3DAxes(
     if (s.kind === 'surface') {
       drawSurface(ctx, s, project, zMin, zMax);
     } else if (s.kind === 'line') {
-      ctx.strokeStyle = s.color || '#3b82f6';
+      ctx.strokeStyle = s.color || palette.series;
       ctx.lineWidth = s.lineWidth || 1.8;
       setLineDash(ctx, s.lineStyle);
       ctx.beginPath();
@@ -440,14 +435,14 @@ function draw2DAxes(
       const n = s.x.length;
       const barW = Math.max(4, Math.min(36, (pw / Math.max(n, 1)) * 0.65));
       const y0 = mapY(0);
-      ctx.fillStyle = s.color || '#3b82f6';
+      ctx.fillStyle = s.color || palette.series;
       for (let i = 0; i < n; i++) {
         const bx = mapX(s.x[i]!) - barW / 2;
         const by = mapY(s.y[i]!);
         ctx.fillRect(bx, Math.min(by, y0), barW, Math.abs(y0 - by));
       }
     } else if (s.kind === 'line') {
-      const color = s.color || '#3b82f6';
+      const color = s.color || palette.series;
       if (s.lineStyle !== 'none') {
         ctx.strokeStyle = color;
         ctx.lineWidth = s.lineWidth || 1.8;
@@ -524,7 +519,7 @@ function draw2DAxes(
       const color =
         ser && (ser.kind === 'line' || ser.kind === 'bar')
           ? ser.color
-          : '#3b82f6';
+          : palette.series;
       return { label, color };
     });
     ctx.font = '11.5px "Be Vietnam Pro", sans-serif';
@@ -563,19 +558,17 @@ function renderFigureToCanvas(
   figure: Figure,
   width: number,
   height: number,
-  isDark: boolean,
 ) {
   const dpr = typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1;
   canvas.width = Math.floor(width * dpr);
   canvas.height = Math.floor(height * dpr);
   canvas.style.width = `${width}px`;
-  canvas.style.height = `${height}px`;
 
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   ctx.scale(dpr, dpr);
 
-  const palette = getPalette(isDark);
+  const palette = getPalette(canvas);
   ctx.fillStyle = palette.bg;
   ctx.fillRect(0, 0, width, height);
 
@@ -592,8 +585,7 @@ function renderFigureToCanvas(
     const rect = { x: c * cellW, y: r * cellH, w: cellW, h: cellH };
 
     const is3d =
-      ax.is3d ||
-      ax.series.some((s) => s.kind === 'surface' || (s.kind === 'line' && Boolean(s.z)));
+      ax.is3d || ax.series.some((s) => s.kind === 'surface' || (s.kind === 'line' && Boolean(s.z)));
 
     if (is3d) {
       draw3DAxes(ctx, ax, rect, palette);
@@ -607,27 +599,24 @@ export function FigureCard({ figure }: { figure: Figure }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const modalCanvasRef = useRef<HTMLCanvasElement>(null);
   const [zoomOpen, setZoomOpen] = useState(false);
-
-  const resolved = useThemeStore((s) => s.resolved);
-  const workspaceOverride = useThemeStore((s) => s.workspaceOverride);
-  const isDark = (workspaceOverride ?? resolved) === 'dark';
+  const theme = useThemeStore((s) => s.workspaceOverride ?? s.resolved);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    renderFigureToCanvas(canvas, figure, 560, 340, isDark);
-  }, [figure, isDark]);
+    renderFigureToCanvas(canvas, figure, 560, 340);
+  }, [figure, theme]);
 
   useEffect(() => {
     if (!zoomOpen) return;
     const id = requestAnimationFrame(() => {
       const canvas = modalCanvasRef.current;
       if (canvas) {
-        renderFigureToCanvas(canvas, figure, 700, 440, isDark);
+        renderFigureToCanvas(canvas, figure, 700, 440);
       }
     });
     return () => cancelAnimationFrame(id);
-  }, [zoomOpen, figure, isDark]);
+  }, [zoomOpen, figure, theme]);
 
   const handleDownload = () => {
     const canvas = canvasRef.current;
@@ -639,59 +628,35 @@ export function FigureCard({ figure }: { figure: Figure }) {
     a.click();
   };
 
-  return (
-    <div className="figure-card">
-      <div className="figure-card-header">
-        <span>Figure {figure.id}</span>
-        <div style={{ display: 'flex', gap: 4 }}>
-          <IconButton
-            aria-label="Tải hình PNG"
-            size="sm"
-            onClick={handleDownload}
-          >
-            <Download size={15} strokeWidth={1.75} />
-          </IconButton>
-          <IconButton
-            aria-label="Phóng to hình"
-            size="sm"
-            onClick={() => setZoomOpen(true)}
-          >
-            <Maximize2 size={15} strokeWidth={1.75} />
-          </IconButton>
-        </div>
-      </div>
-      <div style={{ padding: 8, overflowX: 'auto' }}>
-        <canvas ref={canvasRef} className="figure-canvas" />
-      </div>
+  const title = `Đồ thị ${figure.id}`;
+  const download = (
+    <IconButton aria-label="Tải hình PNG" size="sm" onClick={handleDownload}>
+      <Download size={16} strokeWidth={1.75} aria-hidden />
+    </IconButton>
+  );
 
-      <Dialog.Root open={zoomOpen} onOpenChange={setZoomOpen}>
-        <Dialog.Portal>
-          <Dialog.Overlay className="dialog-overlay" />
-          <Dialog.Content
-            className="dialog-content dialog-content-lg"
-            aria-describedby={undefined}
-          >
-            <div className="dialog-header">
-              <Dialog.Title className="dialog-title">
-                Figure {figure.id}
-              </Dialog.Title>
-              <div style={{ display: 'flex', gap: 6 }}>
-                <IconButton aria-label="Tải hình PNG" onClick={handleDownload}>
-                  <Download size={16} strokeWidth={1.75} />
-                </IconButton>
-                <Dialog.Close asChild>
-                  <button type="button" className="icon-btn" aria-label="Đóng">
-                    <X size={17} strokeWidth={1.75} />
-                  </button>
-                </Dialog.Close>
-              </div>
-            </div>
-            <div style={{ overflowX: 'auto' }}>
-              <canvas ref={modalCanvasRef} className="figure-canvas" />
-            </div>
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
-    </div>
+  return (
+    <Dialog.Root open={zoomOpen} onOpenChange={setZoomOpen}>
+      <Card padding="none" className={styles.figure}>
+        <CardHeader className={styles.header}>
+          <span>{title}</span>
+          <div className={styles.actions}>
+            {download}
+            <Dialog.Trigger asChild>
+              <IconButton aria-label="Phóng to hình" size="sm">
+                <Maximize2 size={16} strokeWidth={1.75} aria-hidden />
+              </IconButton>
+            </Dialog.Trigger>
+          </div>
+        </CardHeader>
+        <div className={styles.frame}>
+          <canvas ref={canvasRef} className={styles.canvas} role="img" aria-label={title} />
+        </div>
+      </Card>
+      <Dialog.Content onOpenAutoFocus={focusDialogContent} title={title} size="lg">
+        <canvas ref={modalCanvasRef} className={styles.canvas} role="img" aria-label={title} />
+        <Dialog.Footer>{download}</Dialog.Footer>
+      </Dialog.Content>
+    </Dialog.Root>
   );
 }

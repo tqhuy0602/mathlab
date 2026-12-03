@@ -1,32 +1,53 @@
-import { useState } from 'react';
-import {
-  AlertTriangle,
-  CheckCircle2,
-  ChevronDown,
-  ChevronRight,
-  Clock,
-  XCircle,
-  Zap,
-} from 'lucide-react';
-import {
-  VERDICT_LABELS,
-  type CheckResult,
-  type GradeResult,
-  type Verdict,
-} from '@mlab/schemas';
+import { useEffect, useId, useState } from 'react';
+import { AlertTriangle, CheckCircle2, ChevronDown, Clock, XCircle, Zap } from 'lucide-react';
+import { VERDICT_LABELS, type CheckResult, type GradeResult, type Verdict } from '@mlab/schemas';
+import { Badge } from '../../ui';
+import styles from './GradingView.module.css';
 
-function verdictTone(verdict: Verdict): 'ok' | 'warn' | 'bad' {
+export function verdictTone(verdict: Verdict): 'ok' | 'warn' | 'bad' {
   if (verdict === 'accepted') return 'ok';
   if (verdict === 'partial' || verdict === 'requirement') return 'warn';
   return 'bad';
 }
 
+function AnimatedScore({ score }: { score: number }) {
+  const [displayed, setDisplayed] = useState(score);
+
+  useEffect(() => {
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (motion.matches || score <= 0) return;
+    const duration = 320;
+    let frame = 0;
+    let start: number | undefined;
+
+    const advance = (now: number) => {
+      start ??= now;
+      const progress = Math.min(1, (now - start) / duration);
+      const value = score * (1 - (1 - progress) ** 3);
+      if (motion.matches || progress === 1) {
+        setDisplayed(score);
+      } else {
+        setDisplayed(Math.floor(value * 10) / 10);
+        frame = requestAnimationFrame(advance);
+      }
+    };
+
+    setDisplayed(0);
+    frame = requestAnimationFrame(advance);
+    return () => cancelAnimationFrame(frame);
+  }, [score]);
+
+  return <>{displayed}</>;
+}
+
 export function VerdictBanner({
   result,
-  xpAwarded,
+  xpAwarded = 0,
+  animate = false,
 }: {
   result: GradeResult;
   xpAwarded?: number;
+  animate?: boolean;
 }) {
   const tone = verdictTone(result.verdict);
   const Icon =
@@ -37,131 +58,114 @@ export function VerdictBanner({
         : tone === 'warn'
           ? AlertTriangle
           : XCircle;
-
-  const colorVar =
-    tone === 'ok' ? 'var(--ok)' : tone === 'warn' ? 'var(--warn)' : 'var(--bad)';
+  const label = VERDICT_LABELS[result.verdict];
 
   return (
-    <div className={`verdict-banner verdict-banner-${tone}`}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <Icon size={20} strokeWidth={1.75} style={{ color: colorVar, flexShrink: 0 }} />
+    <div className={styles.verdict} data-tone={tone}>
+      <div className={styles.verdictMain}>
+        <Icon size={20} strokeWidth={1.75} aria-hidden />
         <div>
-          <div style={{ fontWeight: 700, fontSize: 15, color: colorVar }}>
-            {VERDICT_LABELS[result.verdict]} ·{' '}
-            <span className="tabular-nums">
-              {result.score}/{result.maxScore} điểm
+          <span className="sr-only" role="status">
+            {label} · {result.score}/{result.maxScore} điểm
+          </span>
+          <div className={styles.verdictTitle} aria-hidden>
+            {label} ·{' '}
+            <span className={styles.numbers}>
+              {animate ? <AnimatedScore score={result.score} /> : result.score}/{result.maxScore}{' '}
+              điểm
             </span>
           </div>
-          <div style={{ fontSize: 13, color: 'var(--text-1)', marginTop: 2 }}>
-            {result.message}
-          </div>
+          {result.message && <p className={styles.verdictMessage}>{result.message}</p>}
         </div>
       </div>
-
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        {xpAwarded !== undefined && xpAwarded > 0 && (
-          <span className="badge badge-brand tabular-nums">
-            <Zap size={13} strokeWidth={2} />+{xpAwarded} XP
-          </span>
+      <div className={styles.verdictMeta}>
+        {xpAwarded > 0 && (
+          <Badge variant="brand" className={animate ? styles.xpReveal : undefined}>
+            <Zap size={14} strokeWidth={2} aria-hidden />
+            <span className={styles.numbers}>+{xpAwarded} XP</span>
+          </Badge>
         )}
-        <span className="badge badge-neutral tabular-nums">
-          {result.durationMs} ms
-        </span>
+        <Badge className={styles.numbers}>{result.durationMs} ms</Badge>
       </div>
     </div>
   );
 }
 
 function CheckItemRow({ item }: { item: CheckResult }) {
-  const hasDetails =
-    !item.passed &&
-    Boolean(item.expected || item.actual || item.explanation || item.hint);
-  const [open, setOpen] = useState(!item.passed && hasDetails);
+  const hasDiff = item.expected !== undefined || item.actual !== undefined;
+  const hasDetails = !item.passed && (hasDiff || Boolean(item.explanation || item.hint));
+  const [open, setOpen] = useState(hasDetails);
+  const detailId = useId();
+  const Icon = item.passed ? CheckCircle2 : XCircle;
+
+  const summary = (
+    <>
+      <span className={styles.checkLabel}>
+        <Icon size={16} strokeWidth={1.75} aria-hidden />
+        <span className="sr-only">{item.passed ? 'Đạt' : 'Chưa đạt'} </span>
+        <span>{item.label}</span>
+      </span>
+      <span className={styles.checkScore}>
+        <span className={styles.numbers}>
+          {item.score}/{item.maxScore}
+        </span>
+        {hasDetails && (
+          <ChevronDown className={styles.checkChevron} size={14} strokeWidth={2} aria-hidden />
+        )}
+      </span>
+    </>
+  );
 
   return (
-    <div className="check-item">
-      <button
-        type="button"
-        className="check-item-header"
-        onClick={() => {
-          if (hasDetails) setOpen((v) => !v);
-        }}
-        aria-expanded={hasDetails ? open : undefined}
-      >
-        <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          {item.passed ? (
-            <CheckCircle2
-              size={16}
-              strokeWidth={1.75}
-              style={{ color: 'var(--ok)', flexShrink: 0 }}
-            />
-          ) : (
-            <XCircle
-              size={16}
-              strokeWidth={1.75}
-              style={{ color: 'var(--bad)', flexShrink: 0 }}
-            />
-          )}
-          <span style={{ fontWeight: 500 }}>{item.label}</span>
-        </span>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span
-            className="tabular-nums"
-            style={{
-              fontFamily: 'var(--font-mono)',
-              fontSize: 12,
-              color: item.passed ? 'var(--ok)' : 'var(--text-2)',
-            }}
-          >
-            {item.score}/{item.maxScore}
-          </span>
-          {hasDetails &&
-            (open ? (
-              <ChevronDown size={15} strokeWidth={1.75} />
-            ) : (
-              <ChevronRight size={15} strokeWidth={1.75} />
-            ))}
-        </span>
-      </button>
-
-      {hasDetails && open && (
-        <div className="check-item-details">
-          {item.explanation && (
-            <div style={{ color: 'var(--text-1)' }}>{item.explanation}</div>
-          )}
-          {(item.expected !== undefined || item.actual !== undefined) && (
-            <div className="check-diff-grid">
-              <div className="check-diff-box">
-                <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--text-2)' }}>
-                  Mong đợi
-                </div>
-                <pre>{item.expected ?? '—'}</pre>
+    <li className={styles.check} data-passed={item.passed}>
+      {hasDetails ? (
+        <button
+          type="button"
+          className={styles.checkSummary}
+          aria-expanded={open}
+          aria-controls={detailId}
+          onClick={() => setOpen((value) => !value)}
+        >
+          {summary}
+        </button>
+      ) : (
+        <div className={styles.checkSummary}>{summary}</div>
+      )}
+      {hasDetails && (
+        <div className={styles.checkDetails} id={detailId} hidden={!open}>
+          {item.explanation && <p>{item.explanation}</p>}
+          {hasDiff && (
+            <div className={styles.diffGrid}>
+              <div className={styles.diffBox}>
+                <h4>Mong đợi</h4>
+                <pre tabIndex={0}>{item.expected ?? '—'}</pre>
               </div>
-              <div className="check-diff-box">
-                <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--text-2)' }}>
-                  Của bạn
-                </div>
-                <pre>{item.actual ?? '—'}</pre>
+              <div className={styles.diffBox}>
+                <h4>Của bạn</h4>
+                <pre tabIndex={0}>{item.actual ?? '—'}</pre>
               </div>
             </div>
           )}
-          {item.hint && (
-            <div className="alert alert-info" style={{ padding: '6px 10px' }}>
-              <span>Gợi ý sửa: {item.hint}</span>
-            </div>
-          )}
+          {item.hint && <p className={styles.repairHint}>Gợi ý sửa: {item.hint}</p>}
         </div>
       )}
-    </div>
+    </li>
   );
 }
 
-export function CheckList({ checks }: { checks: CheckResult[] }) {
+export function CheckList({
+  checks,
+  animate = false,
+}: {
+  checks: CheckResult[];
+  animate?: boolean;
+}) {
+  if (!checks.length) return null;
   return (
-    <div>
-      {checks.map((c) => (
-        <CheckItemRow key={c.id} item={c} />
+    <ul role="list" aria-label="Tiêu chí chấm" className={styles.checkList} data-animate={animate}>
+      {checks.map((check) => (
+        <CheckItemRow key={check.id} item={check} />
       ))}
-    </div>
+    </ul>
   );
 }

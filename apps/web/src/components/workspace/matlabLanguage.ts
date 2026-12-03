@@ -154,7 +154,7 @@ const matlabParser: StreamParser<MatlabState> = {
       }
       if (BUILTIN_SET.has(word)) {
         state.lastTokenWasValue = true;
-        return 'standardName';
+        return 'builtin';
       }
       state.lastTokenWasValue = true;
       return 'variableName';
@@ -181,7 +181,7 @@ const matlabParser: StreamParser<MatlabState> = {
     }
 
     state.lastTokenWasValue = false;
-    return null;
+    return ch === ',' || ch === ';' ? 'separator' : null;
   },
 
   languageData: {

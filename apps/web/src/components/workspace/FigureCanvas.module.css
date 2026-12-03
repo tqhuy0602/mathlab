@@ -1,0 +1,25 @@
+.figure {
+  min-width: 0;
+}
+
+.header {
+  padding: var(--space-1) var(--space-3);
+  font: 600 var(--text-small-size)/var(--text-small-lh) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.frame {
+  padding: var(--space-2);
+}
+
+.canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
