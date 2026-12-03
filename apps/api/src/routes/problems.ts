@@ -11,6 +11,7 @@ import {
   type ProblemSummary,
 } from '@mlab/schemas';
 import type { CheckSpec, ProblemDef } from '../grading.js';
+import { checkLabel } from '@mlab/checks';
 import type { Database } from '../db/index.js';
 import { drafts, hintUnlocks, problemProgress } from '../db/schema.js';
 import { AppError } from '../errors.js';
@@ -75,28 +76,6 @@ function extractExcerpt(statementMd: string): string {
   return plain.length > 200 ? `${plain.slice(0, 197)}...` : plain;
 }
 
-function defaultCheckLabel(c: CheckSpec): string {
-  switch (c.kind) {
-    case 'value':
-      return `Biến ${c.varName}`;
-    case 'matrix':
-      return `Ma trận ${c.varName}`;
-    case 'function':
-      return `Hàm ${c.fn}`;
-    case 'output':
-      return 'Kết quả Command Window';
-    case 'figure':
-      return 'Đồ thị 2D';
-    case 'surface':
-      return 'Đồ thị 3D';
-    case 'symbolic':
-      return `Biểu thức ${c.varName}`;
-    case 'ast':
-      return 'Yêu cầu cú pháp';
-    case 'input':
-      return 'Kiểm tra dữ liệu input';
-  }
-}
 
 function toPublicChecks(checks: CheckSpec[]): ProblemDetail['publicChecks'] {
   const totalWeight = checks.reduce((sum, c) => sum + c.weight, 0);
@@ -106,7 +85,7 @@ function toPublicChecks(checks: CheckSpec[]): ProblemDetail['publicChecks'] {
     return {
       id: c.id,
       kind: c.kind,
-      label: c.label ?? defaultCheckLabel(c),
+      label: checkLabel(c),
       maxScore,
     };
   });

@@ -127,3 +127,6 @@ export function grade(problem: ProblemDef, code: string, files?: Record<string, 
 }
 
 export type { CheckKind };
+
+/** Nhãn tiếng Việt của một tiêu chí — dùng chung cho kết quả chấm và tiêu chí công khai. */
+export { label as checkLabel } from './grader';

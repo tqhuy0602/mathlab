@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   pgTable,
   text,
@@ -8,6 +9,7 @@ import {
   jsonb,
   primaryKey,
   index,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import type { GradeResult, Role, Verdict } from '@mlab/schemas';
 
@@ -137,7 +139,12 @@ export const xpEvents = pgTable(
     refId: text('ref_id'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index('idx_xp_events_user_id').on(t.userId)],
+  (t) => [
+    index('idx_xp_events_user_id').on(t.userId),
+    uniqueIndex('uq_xp_events_solve')
+      .on(t.userId, t.reason, t.refType, t.refId)
+      .where(sql`${t.reason} = 'solve'`),
+  ],
 );
 
 export const hintUnlocks = pgTable(

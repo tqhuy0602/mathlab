@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 
 const mockGrade = vi.fn();
@@ -9,6 +10,7 @@ vi.mock('../src/grading.js', () => ({
 }));
 
 import { buildApp } from '../src/app.js';
+import { problemProgress, submissions, xpEvents } from '../src/db/schema.js';
 import {
   CSRF_HEADERS,
   MOCK_PROBLEMS,
@@ -199,5 +201,61 @@ describe('Submissions, XP calculation & rate limiting', () => {
     });
     expect(blocked.statusCode).toBe(429);
     expect(blocked.json().error.code).toBe('RATE_LIMITED');
+    expect(blocked.json().error.message).toMatch(/Thử lại sau \d+ giây/);
+  });
+
+  it('gửi 2 request nộp đúng đồng thời (Promise.all) chỉ cộng XP đúng 1 lần', async () => {
+    mockGrade.mockImplementation(async () => {
+      await new Promise((r) => setTimeout(r, 25));
+      return makeAcceptedGradeResult();
+    });
+
+    const [r1, r2] = await Promise.all([
+      app.inject({
+        method: 'POST',
+        url: '/api/submissions',
+        headers: { ...CSRF_HEADERS, cookie },
+        payload: { slug: 'tong-chan', code: 'S = 2450;', files: {} },
+      }),
+      app.inject({
+        method: 'POST',
+        url: '/api/submissions',
+        headers: { ...CSRF_HEADERS, cookie },
+        payload: { slug: 'tong-chan', code: 'S = 2450;', files: {} },
+      }),
+    ]);
+
+    expect(r1.statusCode).toBe(201);
+    expect(r2.statusCode).toBe(201);
+
+    const b1 = r1.json();
+    const b2 = r2.json();
+    const awardedList = [b1.xpAwarded, b2.xpAwarded].sort((a, b) => a - b);
+    expect(awardedList).toEqual([0, 10]);
+
+    // Tổng XP chỉ cộng đúng 1 lần
+    const me = (
+      await app.inject({ method: 'GET', url: '/api/me', headers: { cookie } })
+    ).json();
+    expect(me.xp).toBe(10);
+
+    // DB xp_events chỉ có đúng 1 dòng solve, submissions khớp xpAwarded, progress có 2 attempts
+    const xpRows = await app.db.select().from(xpEvents);
+    expect(xpRows).toHaveLength(1);
+    expect(xpRows[0]!.amount).toBe(10);
+
+    const subRows = await app.db
+      .select()
+      .from(submissions)
+      .where(eq(submissions.problemSlug, 'tong-chan'));
+    expect(subRows).toHaveLength(2);
+    expect(subRows.map((s) => s.xpAwarded).sort((a, b) => a - b)).toEqual([0, 10]);
+
+    const progRows = await app.db
+      .select()
+      .from(problemProgress)
+      .where(eq(problemProgress.problemSlug, 'tong-chan'));
+    expect(progRows).toHaveLength(1);
+    expect(progRows[0]!.attempts).toBe(2);
   });
 });

@@ -13,6 +13,7 @@ import {
 import { createDb, type Database } from './db/index.js';
 import { AppError, formatErrorBody } from './errors.js';
 import { loadProblems, type ProblemDef } from './grading.js';
+import { closeDefaultGradingPool } from './grading-pool.js';
 import { verifyCsrf } from './auth/middleware.js';
 import { SlidingWindowLimiter } from './rate-limit.js';
 import { registerAuthRoutes } from './routes/auth.js';
@@ -32,10 +33,30 @@ export interface BuildAppOptions {
   problemsDir?: string;
   logger?: boolean;
   webOrigin?: string;
+  bodyLimit?: number;
 }
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_PROBLEMS_DIR = path.resolve(__dirname, '../../../content/problems');
+
+function extractValidationDetail(err: unknown): string {
+  if (hasZodFastifySchemaValidationErrors(err)) {
+    const first = err.validation[0];
+    if (!first) return '';
+    const issue = (first.params as { issue?: { path?: Array<string | number>; message?: string } })
+      ?.issue;
+    const pathFromIssue = issue?.path?.length ? issue.path.join('.') : '';
+    const pathFromInstance = first.instancePath
+      ? first.instancePath.replace(/^\//, '').replace(/\//g, '.')
+      : '';
+    const field = pathFromIssue || pathFromInstance;
+    const reason = issue?.message ?? first.message ?? '';
+    if (field && reason) return `: ${field} (${reason})`;
+    if (field) return `: ${field}`;
+    if (reason) return `: ${reason}`;
+  }
+  return '';
+}
 
 export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyInstance> {
   const { client, db } = await createDb(options.dbDir);
@@ -49,6 +70,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
 
   const app = Fastify({
     logger: options.logger ?? false,
+    ...(options.bodyLimit !== undefined ? { bodyLimit: options.bodyLimit } : {}),
   });
 
   app.setValidatorCompiler(validatorCompiler);
@@ -88,7 +110,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   app.setNotFoundHandler((_request, reply) => {
     return reply
       .status(404)
-      .send(formatErrorBody('NOT_FOUND', 'Không tìm thấy đường dẫn yêu cầu.'));
+      .send(formatErrorBody('NOT_FOUND', 'Không tìm thấy địa chỉ yêu cầu.'));
   });
 
   app.setErrorHandler((err, _request, reply) => {
@@ -96,9 +118,49 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       return reply.status(err.statusCode).send(formatErrorBody(err.code, err.message));
     }
 
+    const fastifyErr = err as {
+      code?: string;
+      statusCode?: number;
+      validation?: unknown;
+      message?: string;
+    };
+
+    if (
+      fastifyErr.code === 'FST_ERR_CTP_INVALID_JSON_BODY' ||
+      fastifyErr.code === 'FST_ERR_CTP_EMPTY_JSON_BODY'
+    ) {
+      return reply
+        .status(400)
+        .send(formatErrorBody('BAD_JSON', 'Dữ liệu gửi lên không phải JSON hợp lệ.'));
+    }
+
+    if (fastifyErr.code === 'FST_ERR_CTP_BODY_TOO_LARGE' || fastifyErr.statusCode === 413) {
+      return reply
+        .status(413)
+        .send(
+          formatErrorBody(
+            'BODY_TOO_LARGE',
+            'Dữ liệu gửi lên vượt quá kích thước cho phép.',
+          ),
+        );
+    }
+
+    if (
+      fastifyErr.code === 'FST_ERR_CTP_INVALID_MEDIA_TYPE' ||
+      fastifyErr.statusCode === 415
+    ) {
+      return reply
+        .status(415)
+        .send(
+          formatErrorBody(
+            'UNSUPPORTED_MEDIA_TYPE',
+            'Định dạng dữ liệu gửi lên không được hỗ trợ.',
+          ),
+        );
+    }
+
     if (hasZodFastifySchemaValidationErrors(err)) {
-      const first = err.validation[0];
-      const detail = first?.message ? ` (${first.message})` : '';
+      const detail = extractValidationDetail(err);
       return reply
         .status(400)
         .send(
@@ -109,22 +171,33 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
         );
     }
 
-    const fastifyErr = err as { statusCode?: number; validation?: unknown; message?: string };
-    if (fastifyErr.validation || fastifyErr.statusCode === 400) {
+    if (fastifyErr.validation || fastifyErr.code === 'FST_ERR_VALIDATION') {
       return reply
         .status(400)
         .send(formatErrorBody('VALIDATION_ERROR', 'Dữ liệu gửi lên không hợp lệ.'));
     }
 
     if (fastifyErr.statusCode === 429) {
+      const retryAfter = reply.getHeader('retry-after');
+      const sec =
+        typeof retryAfter === 'number' || typeof retryAfter === 'string'
+          ? Number(retryAfter)
+          : NaN;
+      const msg =
+        Number.isFinite(sec) && sec > 0
+          ? `Bạn thao tác quá nhanh. Thử lại sau ${sec} giây.`
+          : 'Bạn thao tác quá nhanh. Vui lòng thử lại sau.';
+      return reply.status(429).send(formatErrorBody('RATE_LIMITED', msg));
+    }
+
+    if (
+      typeof fastifyErr.statusCode === 'number' &&
+      fastifyErr.statusCode >= 400 &&
+      fastifyErr.statusCode < 500
+    ) {
       return reply
-        .status(429)
-        .send(
-          formatErrorBody(
-            'RATE_LIMITED',
-            'Quá nhiều yêu cầu. Vui lòng thử lại sau.',
-          ),
-        );
+        .status(fastifyErr.statusCode)
+        .send(formatErrorBody('BAD_REQUEST', 'Yêu cầu không hợp lệ.'));
     }
 
     app.log.error(err);
@@ -147,6 +220,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   await registerAdminRoutes(app, { db });
 
   app.addHook('onClose', async () => {
+    await closeDefaultGradingPool();
     await client.close();
   });
 

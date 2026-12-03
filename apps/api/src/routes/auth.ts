@@ -69,7 +69,7 @@ export async function registerAuthRoutes(
         throw new AppError(
           429,
           'RATE_LIMITED',
-          'Quá nhiều lần đăng nhập từ địa chỉ này. Vui lòng thử lại sau 15 phút.',
+          `Bạn thao tác quá nhanh. Thử lại sau ${limit.retryAfterSec} giây.`,
         );
       }
 

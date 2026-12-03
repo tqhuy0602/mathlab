@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { eq, and, desc } from 'drizzle-orm';
+import { eq, and, desc, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -11,6 +11,7 @@ import {
   type GradeResult,
 } from '@mlab/schemas';
 import { grade } from '../grading.js';
+import { makeSystemErrorResult } from '../grading-pool.js';
 import type { Database } from '../db/index.js';
 import { hintUnlocks, problemProgress, submissions, xpEvents } from '../db/schema.js';
 import { AppError } from '../errors.js';
@@ -49,7 +50,7 @@ export async function registerSubmissionRoutes(
         throw new AppError(
           429,
           'RATE_LIMITED',
-          'Bạn nộp bài quá nhanh. Giới hạn tối đa 10 lần mỗi phút.',
+          `Bạn thao tác quá nhanh. Thử lại sau ${limit.retryAfterSec} giây.`,
         );
       }
 
@@ -61,121 +62,112 @@ export async function registerSubmissionRoutes(
 
       let result: GradeResult;
       try {
-        result = grade(problem, code, files);
+        result = await grade(problem, code, files);
       } catch {
-        result = {
-          verdict: 'system_error',
-          score: 0,
-          maxScore: 10,
-          checks: [],
-          message: 'Đã xảy ra lỗi hệ thống khi chấm bài. Lượt nộp này không được tính.',
-          errorTags: [],
-          output: '',
-          engineVersion: 'unknown',
-          durationMs: 0,
-        };
+        result = makeSystemErrorResult(
+          'Đã xảy ra lỗi hệ thống khi chấm bài. Lượt nộp này không được tính.',
+        );
       }
 
       const now = new Date();
       const submissionId = crypto.randomUUID();
-
-      const [existingProgress] = await db
-        .select()
-        .from(problemProgress)
-        .where(
-          and(
-            eq(problemProgress.userId, user.id),
-            eq(problemProgress.problemSlug, slug),
-          ),
-        )
-        .limit(1);
-
-      const unlockRows = await db
-        .select()
-        .from(hintUnlocks)
-        .where(
-          and(eq(hintUnlocks.userId, user.id), eq(hintUnlocks.problemSlug, slug)),
-        );
-
-      const hintsUsed = Math.max(unlockRows.length, existingProgress?.hintsUsed ?? 0);
-      const solutionSeen = Boolean(existingProgress?.solutionSeen);
-      const wasSolved = existingProgress?.solvedAt != null;
       const isAccepted = result.verdict === 'accepted' && result.score === 10;
 
-      const xpAwarded =
-        !wasSolved && isAccepted
-          ? solveXp(problem.level, hintsUsed, solutionSeen)
-          : 0;
+      const { xpAwarded } = await db.transaction(async (tx) => {
+        const [existingProgress] = await tx
+          .select()
+          .from(problemProgress)
+          .where(
+            and(
+              eq(problemProgress.userId, user.id),
+              eq(problemProgress.problemSlug, slug),
+            ),
+          )
+          .limit(1);
 
-      await db.insert(submissions).values({
-        id: submissionId,
-        userId: user.id,
-        problemSlug: slug,
-        code,
-        files,
-        status: 'done',
-        verdict: result.verdict,
-        score: result.score,
-        maxScore: result.maxScore,
-        result,
-        errorTags: result.errorTags,
-        xpAwarded,
-        engineVersion: result.engineVersion,
-        durationMs: Math.round(result.durationMs),
-        createdAt: now,
-      });
+        const unlockRows = await tx
+          .select()
+          .from(hintUnlocks)
+          .where(
+            and(eq(hintUnlocks.userId, user.id), eq(hintUnlocks.problemSlug, slug)),
+          );
 
-      if (result.verdict !== 'system_error') {
-        if (!existingProgress) {
-          await db.insert(problemProgress).values({
-            userId: user.id,
-            problemSlug: slug,
-            bestScore: result.score,
-            solvedAt: isAccepted ? now : null,
-            attempts: 1,
-            hintsUsed,
-            solutionSeen: false,
-            firstTryCorrect: isAccepted,
-          });
-        } else {
-          const nextBest =
-            existingProgress.bestScore === null
-              ? result.score
-              : Math.max(existingProgress.bestScore, result.score);
-          const nextFirstTry =
-            existingProgress.firstTryCorrect !== null
-              ? existingProgress.firstTryCorrect
-              : isAccepted;
+        const hintsUsed = Math.max(unlockRows.length, existingProgress?.hintsUsed ?? 0);
+        const solutionSeen = Boolean(existingProgress?.solutionSeen);
+        const wasSolved = existingProgress?.solvedAt != null;
 
-          await db
-            .update(problemProgress)
-            .set({
-              bestScore: nextBest,
-              solvedAt: existingProgress.solvedAt ?? (isAccepted ? now : null),
-              attempts: existingProgress.attempts + 1,
+        let awarded = 0;
+
+        if (result.verdict !== 'system_error') {
+          await tx
+            .insert(problemProgress)
+            .values({
+              userId: user.id,
+              problemSlug: slug,
+              bestScore: result.score,
+              solvedAt: isAccepted ? now : null,
+              attempts: 1,
               hintsUsed,
-              firstTryCorrect: nextFirstTry,
+              solutionSeen: false,
+              firstTryCorrect: isAccepted,
             })
-            .where(
-              and(
-                eq(problemProgress.userId, user.id),
-                eq(problemProgress.problemSlug, slug),
-              ),
-            );
+            .onConflictDoUpdate({
+              target: [problemProgress.userId, problemProgress.problemSlug],
+              set: {
+                bestScore: sql`GREATEST(COALESCE(${problemProgress.bestScore}, ${result.score}), ${result.score})`,
+                solvedAt: isAccepted
+                  ? sql`COALESCE(${problemProgress.solvedAt}, ${now})`
+                  : problemProgress.solvedAt,
+                attempts: sql`${problemProgress.attempts} + 1`,
+                hintsUsed: sql`GREATEST(${problemProgress.hintsUsed}, ${hintsUsed})`,
+                firstTryCorrect: sql`COALESCE(${problemProgress.firstTryCorrect}, ${isAccepted})`,
+              },
+            });
+
+          if (!wasSolved && isAccepted) {
+            const potentialXp = solveXp(problem.level, hintsUsed, solutionSeen);
+            if (potentialXp > 0) {
+              const insertedXp = await tx
+                .insert(xpEvents)
+                .values({
+                  id: crypto.randomUUID(),
+                  userId: user.id,
+                  amount: potentialXp,
+                  reason: 'solve',
+                  refType: 'problem',
+                  refId: slug,
+                  createdAt: now,
+                })
+                .onConflictDoNothing()
+                .returning({ id: xpEvents.id });
+
+              if (insertedXp.length > 0) {
+                awarded = potentialXp;
+              }
+            }
+          }
         }
 
-        if (xpAwarded > 0) {
-          await db.insert(xpEvents).values({
-            id: crypto.randomUUID(),
-            userId: user.id,
-            amount: xpAwarded,
-            reason: 'solve',
-            refType: 'problem',
-            refId: slug,
-            createdAt: now,
-          });
-        }
-      }
+        await tx.insert(submissions).values({
+          id: submissionId,
+          userId: user.id,
+          problemSlug: slug,
+          code,
+          files,
+          status: 'done',
+          verdict: result.verdict,
+          score: result.score,
+          maxScore: result.maxScore,
+          result,
+          errorTags: result.errorTags,
+          xpAwarded: awarded,
+          engineVersion: result.engineVersion,
+          durationMs: Math.round(result.durationMs),
+          createdAt: now,
+        });
+
+        return { xpAwarded: awarded };
+      });
 
       return reply.status(201).send({
         id: submissionId,

@@ -97,6 +97,9 @@ CREATE TABLE IF NOT EXISTS xp_events (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_xp_events_user_id ON xp_events(user_id);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_xp_events_solve
+  ON xp_events (user_id, reason, ref_type, ref_id)
+  WHERE reason = 'solve';
 
 CREATE TABLE IF NOT EXISTS hint_unlocks (
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

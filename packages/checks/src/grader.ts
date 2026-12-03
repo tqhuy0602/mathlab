@@ -321,7 +321,7 @@ function compare(spec: CheckSpec, context: Context): Comparison {
   }
 }
 
-function label(spec: CheckSpec): string {
+export function label(spec: CheckSpec): string {
   if (spec.label !== undefined) return spec.label;
   switch (spec.kind) {
     case 'value': return `Giá trị biến ${spec.varName}`;
