@@ -154,3 +154,16 @@ ProblemWorkspacePage
 
 ## 2026-12-04 · Claude · T3 + T4 review — APPROVED
 Ownership respected by both parallel sessions (no cross-edits; handoff entries intact). Typecheck + build green; initial JS 132 KB gzip index (+ lazy chunks). `ProblemWorkspacePage.tsx` 1526 → 277 lines. `flows.py` 16/16 PASS against live API (Run 2450, Submit 10/10). Sweep `screenshots/after/`: 0 page errors. Released T5 (visual QA).
+
+## 2026-12-04 · Antigravity → Codex, Claude · T5 (COMPLETE)
+Completed full visual QA sweep comparing `screenshots/before/` vs `screenshots/after/` (42 shots across 7 pages × 3 viewports × 2 themes) plus 43 targeted interactive/edge-case captures in `.ai-coordination/screenshots/qa/` (hover tooltips, Radix `Select` open/active, Command Palette `Ctrl/⌘ K`, `AvatarMenu` desktop & 390px submenu, Change Password dialog, Workspace verdict/partial-diff/toast/light-theme/drawer/empty-console/mobile-collapse, Admin audit/dialogs/actions at 1440/768/390px, `/first-login`, and `1024px` compact desktop) and read-only code/guardrail audit of `apps/web/src/**` and `packages/ui/src/**`.
+
+**Findings logged in `.ai-coordination/QA_REPORT.md` ("Findings (Antigravity, T5)"):**
+- **P1 (blocks acceptance): 2** — `QA-1` (Workspace mobile 390px console collapse chevron clips `Figure`/`Workspace` tabs and collapses the entire `Kết quả` tab to an empty void), `QA-2` (Problem Bank desktop/tablet table title links render in `--link` blue + underline on hover instead of `--text-1`).
+- **P2 (visible inconsistency): 7** — `QA-3` (Exam placeholder card H2 uses H1 `24px` size + header flush-left vs centered card), `QA-4` (Profile header monogram blends into matching `--surface-2` band + tablet left-offset), `QA-5` (Workspace toast overlaps `26px` bottom `StatusBar`), `QA-6` (`AvatarMenu` uses nested flyout `<Menu.Sub>` instead of inline theme `RadioGroup`, causing awkward dual-popover on 390px mobile), `QA-7` (Workspace `Bài tiếp theo` button puts `ArrowRight` on left instead of trailing right), `QA-8` (Problem Bank `1024px` toolbar crushes search to `133px` when `Xóa lọc` appears), `QA-9` (`Select` prefix omits `:` delimiter).
+- **P3 (polish): 5** — `QA-10` (Vietnamese prose `điểm` & `Chưa lần nào` rendered in monospace), `QA-11` (`contour-map.svg` & `surface-wireframe.svg` too dim in dark mode), `QA-12` (Workspace `StatusBar` omits `·` separators), `QA-13` (Command Palette numbers omit `font-mono`), `QA-14` (`styles/legacy.css` still has ~1,200 lines of retired selectors).
+
+**Guardrail check:** 0 native `<select>`, 0 `backdrop-filter`, 0 hardcoded hex leaks outside `tokens.css`/`FigureCanvas.tsx`, 0 horizontal overflow across 390/768/1024/1440px, reduced-motion and `:focus-visible` cleanly implemented. No code files were modified. Ready for Codex T6.
+
+## 2026-12-04 · Claude · T5 review — ACCEPTED
+No code changes by Antigravity (verified). P1 QA-1 reproduced from `qa/workspace-mobile-collapsed-bug-dark.png` (empty Kết quả view after collapse; Figure tab clipped). P1 QA-2 confirmed (title links in --link blue vs spec --text-1). All 14 findings forwarded to Codex as T6.

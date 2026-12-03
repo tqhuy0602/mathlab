@@ -1,0 +1,299 @@
+{
+  "problems_1024_filtered": {
+    "docOverflow": false,
+    "tbRect": {
+      "x": 16,
+      "y": 211,
+      "width": 724,
+      "height": 36,
+      "top": 211,
+      "right": 740,
+      "bottom": 247,
+      "left": 16
+    },
+    "tbScrollW": 724,
+    "tbClientW": 724,
+    "children": [
+      {
+        "tag": "DIV",
+        "text": "",
+        "rect": {
+          "x": 16,
+          "y": 211,
+          "width": 133.03125,
+          "height": 36,
+          "top": 211,
+          "right": 149.03125,
+          "bottom": 247,
+          "left": 16
+        }
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Độ khóDễ",
+        "rect": {
+          "x": 157.03125,
+          "y": 211,
+          "width": 102.515625,
+          "height": 36,
+          "top": 211,
+          "right": 259.546875,
+          "bottom": 247,
+          "left": 157.03125
+        }
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Trạng tháiĐã giải",
+        "rect": {
+          "x": 267.546875,
+          "y": 211,
+          "width": 150.859375,
+          "height": 36,
+          "top": 211,
+          "right": 418.40625,
+          "bottom": 247,
+          "left": 267.546875
+        }
+      },
+      {
+        "tag": "DIV",
+        "text": "",
+        "rect": {
+          "x": 426.40625,
+          "y": 211,
+          "width": 99.78125,
+          "height": 36,
+          "top": 211,
+          "right": 526.1875,
+          "bottom": 247,
+          "left": 426.40625
+        }
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Ngẫu nhiên",
+        "rect": {
+          "x": 534.1875,
+          "y": 211,
+          "width": 116.171875,
+          "height": 36,
+          "top": 211,
+          "right": 650.359375,
+          "bottom": 247,
+          "left": 534.1875
+        }
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Xóa lọc",
+        "rect": {
+          "x": 658.359375,
+          "y": 211,
+          "width": 81.640625,
+          "height": 36,
+          "top": 211,
+          "right": 740,
+          "bottom": 247,
+          "left": 658.359375
+        }
+      }
+    ]
+  },
+  "mobile_avatar_submenu": {
+    "innerWidth": 390,
+    "menus": [
+      {
+        "rect": {
+          "x": 154,
+          "y": 48,
+          "width": 224,
+          "height": 249,
+          "top": 48,
+          "right": 378,
+          "bottom": 297,
+          "left": 154
+        },
+        "text": "Huy@25125053 · Cấp 1 · 30 XPChuỗi luyện tập: 2 ngàyHồ sơ của tôiĐổi mật khẩuGiao diệnĐăng xuất"
+      },
+      {
+        "rect": {
+          "x": 8,
+          "y": 219,
+          "width": 145,
+          "height": 106,
+          "top": 219,
+          "right": 153,
+          "bottom": 325,
+          "left": 8
+        },
+        "text": "SángTốiTheo hệ thống"
+      }
+    ]
+  },
+  "workspace_mobile_console": {
+    "docOverflow": false,
+    "collapseBtnVisible": {
+      "x": 354,
+      "y": 91.5,
+      "width": 28,
+      "height": 28,
+      "top": 91.5,
+      "right": 382,
+      "bottom": 119.5,
+      "left": 354
+    },
+    "diffGridCols": "171px 171px",
+    "tablists": [
+      {
+        "label": "Chuyển vùng làm việc",
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "tabs": [
+          {
+            "text": "Đề",
+            "rect": {
+              "x": 8,
+              "y": 47.5,
+              "width": 122,
+              "height": 38,
+              "top": 47.5,
+              "right": 130,
+              "bottom": 85.5,
+              "left": 8
+            }
+          },
+          {
+            "text": "Code",
+            "rect": {
+              "x": 134,
+              "y": 47.5,
+              "width": 122,
+              "height": 38,
+              "top": 47.5,
+              "right": 256,
+              "bottom": 85.5,
+              "left": 134
+            }
+          },
+          {
+            "text": "Kết quả",
+            "rect": {
+              "x": 260,
+              "y": 47.5,
+              "width": 122,
+              "height": 38,
+              "top": 47.5,
+              "right": 382,
+              "bottom": 85.5,
+              "left": 260
+            }
+          }
+        ]
+      },
+      {
+        "label": "Bảng kết quả",
+        "scrollWidth": 529,
+        "clientWidth": 350,
+        "tabs": [
+          {
+            "text": "Kết quả chấm",
+            "rect": {
+              "x": 12,
+              "y": 86,
+              "width": 131.625,
+              "height": 39,
+              "top": 86,
+              "right": 143.625,
+              "bottom": 125,
+              "left": 12
+            }
+          },
+          {
+            "text": "Command Window",
+            "rect": {
+              "x": 147.625,
+              "y": 86,
+              "width": 163.59375,
+              "height": 39,
+              "top": 86,
+              "right": 311.21875,
+              "bottom": 125,
+              "left": 147.625
+            }
+          },
+          {
+            "text": "Figure",
+            "rect": {
+              "x": 315.21875,
+              "y": 86,
+              "width": 82.40625,
+              "height": 39,
+              "top": 86,
+              "right": 397.625,
+              "bottom": 125,
+              "left": 315.21875
+            }
+          },
+          {
+            "text": "Workspace",
+            "rect": {
+              "x": 401.625,
+              "y": 86,
+              "width": 114.921875,
+              "height": 39,
+              "top": 86,
+              "right": 516.546875,
+              "bottom": 125,
+              "left": 401.625
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "workspace_desktop_toast": {
+    "toastRect": null,
+    "statusRect": {
+      "x": 0,
+      "y": 874,
+      "width": 1440,
+      "height": 26,
+      "top": 874,
+      "right": 1440,
+      "bottom": 900,
+      "left": 0
+    }
+  },
+  "admin_768": {
+    "docOverflow": false,
+    "tableScrollW": 734,
+    "tableClientW": 734
+  },
+  "admin_390_users": {
+    "overflow": false
+  },
+  "admin_390_audit": {
+    "overflow": false
+  },
+  "problems-768": {
+    "innerWidth": 768,
+    "scrollWidth": 768,
+    "overflow": false
+  },
+  "profile-768": {
+    "innerWidth": 768,
+    "scrollWidth": 768,
+    "overflow": false
+  },
+  "exam-768": {
+    "innerWidth": 768,
+    "scrollWidth": 768,
+    "overflow": false
+  },
+  "workspace-768": {
+    "innerWidth": 768,
+    "scrollWidth": 768,
+    "overflow": false
+  }
+}

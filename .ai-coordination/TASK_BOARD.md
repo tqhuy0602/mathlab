@@ -10,8 +10,8 @@ Lifecycle: TODO → ASSIGNED → IN_PROGRESS → REVIEW → DONE
 | T2 | Codex | Foundation: tokens, primitives, focus/motion, AppShell, auth pages | T1R | DONE |
 | T3 | Codex (A) | Problem bank, profile, exam placeholder, admin users | T2 | DONE |
 | T4 | Codex (B) | Workspace, editor chrome, console, grading view; split monolith | T2 | DONE |
-| T5 | Antigravity | Visual QA sweep (after screenshots) → QA_REPORT findings | T3, T4 | ASSIGNED |
-| T6 | Codex | Fix QA findings | T5 | TODO |
+| T5 | Antigravity | Visual QA sweep (after screenshots) → QA_REPORT findings | T3, T4 | DONE |
+| T6 | Codex | Fix QA findings | T5 | ASSIGNED |
 | T7 | Claude | Integration, flow tests, acceptance, changelog | T6 | TODO |
 
 ---
@@ -74,3 +74,11 @@ Full task cards are written by Claude after T1R (design approval) — see AGENT_
 - **Deliverables:** findings table: ID (QA-n), severity (P1 blocks acceptance / P2 visible inconsistency / P3 polish), page + viewport + theme, screenshot reference, what is wrong vs which spec/token line, exact fix (file + selector/component + values). Also: list spec items not implemented.
 - **Acceptance:** every finding reproducible from a named screenshot or URL; no code changes.
 - **Validation:** `THEME_KEY=mlab_theme python3 tools/ui-snap/snap.py .ai-coordination/screenshots/qa` for any new captures (accounts: 25125053/SinhVien2026, admin/AdminPass123).
+
+## T6 — Fix QA findings
+- **Agent:** Codex · **Status:** ASSIGNED
+- **Objective:** Resolve all 14 findings in QA_REPORT.md (QA-1…QA-14), P1 first.
+- **Allowed files:** all of `apps/web/src/**` and `packages/ui/src/**` (T3/T4 sessions finished; single owner now). Frozen as before: `lib/`, `workers/`, `stores/`, `hooks/`, `apps/api`, `packages/{engine,checks,schemas}`, `content`, `docs`.
+- **Deliverables:** each finding fixed as specified (or justified deviation in handoff); QA-14: delete legacy.css rules not referenced by any component (grep-verified), keep the file only if something still uses it.
+- **Acceptance:** MASTER_PLAN §5; `flows.py` 16/16; each QA-n marked FIXED/DEVIATED in AGENT_HANDOFF with one line.
+- **Validation:** `pnpm --filter @mlab/web typecheck && pnpm --filter @mlab/web build`.
