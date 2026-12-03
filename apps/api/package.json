@@ -1,0 +1,29 @@
+{
+  "name": "@mlab/api",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "admin:create": "tsx src/cli/admin-create.ts"
+  },
+  "dependencies": {
+    "@mlab/checks": "workspace:*",
+    "@mlab/engine": "workspace:*",
+    "@mlab/schemas": "workspace:*",
+    "@electric-sql/pglite": "^0.2.15",
+    "@fastify/cookie": "^11.0.0",
+    "@fastify/cors": "^10.0.0",
+    "@fastify/rate-limit": "^10.0.0",
+    "@fastify/swagger": "^9.0.0",
+    "@node-rs/argon2": "^2.0.0",
+    "drizzle-orm": "^0.38.0",
+    "fastify": "^5.2.0",
+    "fastify-type-provider-zod": "^4.0.0",
+    "postgres": "^3.4.0",
+    "zod": "^3.24.0"
+  },
+  "devDependencies": { "tsx": "^4.19.0", "typescript": "^5.7.0", "vitest": "^3.0.0", "drizzle-kit": "^0.30.0" }
+}
