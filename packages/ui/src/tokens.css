@@ -1,0 +1,276 @@
+/* MATLAB Lab Design Tokens — Section 4.2 to 4.4 of docs/SPEC.md */
+
+:root {
+  /* Color tokens — Light (default) */
+  --bg: #f6f7f9;
+  --surface-1: #ffffff;
+  --surface-2: #f0f2f5;
+  --surface-3: #e6e9ee;
+  --border: #e1e5eb;
+
+  --text-1: #141a23;
+  --text-2: #586374;
+  --text-3: #8a94a3;
+
+  --brand: #d9600f;
+  --brand-hover: #bf520b;
+  --brand-soft: #fff1e6;
+
+  --link: #0b63b6;
+  --link-soft: #e6f0fb;
+
+  --ok: #11806a;
+  --ok-soft: #e6f7f3;
+  --warn: #b26b00;
+  --warn-soft: #fff5e0;
+  --bad: #c2332b;
+  --bad-soft: #fdecea;
+
+  --easy: #0e8f7e;
+  --easy-soft: #e6f6f4;
+  --medium: #b97a0b;
+  --medium-soft: #fdf4e3;
+  --hard: #c8372d;
+  --hard-soft: #fdeceb;
+
+  /* Editor syntax tokens — Light */
+  --code-bg: #ffffff;
+  --code-gutter: #f6f7f9;
+  --code-active-line: #f0f4fa;
+  --code-selection: #cfe3fc;
+  --code-keyword: #0b57d0;
+  --code-string: #9b2c9b;
+  --code-comment: #2b7a3d;
+  --code-number: #b35900;
+  --code-builtin: #006c84;
+  --code-operator: #586374;
+
+  /* Typography */
+  --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --text-display-size: 32px;
+  --text-display-lh: 40px;
+  --text-h1-size: 24px;
+  --text-h1-lh: 32px;
+  --text-h2-size: 18px;
+  --text-h2-lh: 26px;
+  --text-body-size: 15px;
+  --text-body-lh: 24px;
+  --text-small-size: 13px;
+  --text-small-lh: 20px;
+  --text-micro-size: 12px;
+  --text-micro-lh: 16px;
+  --text-code-size: 13.5px;
+  --text-code-lh: 21px;
+
+  /* Spacing (4px grid) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-14: 56px;
+
+  /* Border radius */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  /* Shadows — only 2 levels */
+  --shadow-1: 0 4px 14px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.06);
+  --shadow-2: 0 16px 40px rgba(15, 23, 42, 0.16), 0 4px 12px rgba(15, 23, 42, 0.08);
+
+  /* Motion */
+  --dur-fast: 120ms;
+  --dur-med: 200ms;
+  --dur-slow: 320ms;
+  --ease-out: ease-out;
+
+  /* Layout */
+  --max-width-reading: 1200px;
+  --navbar-height: 52px;
+  --workspace-topbar-height: 48px;
+  --statusbar-height: 24px;
+
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --bg: #0e1116;
+  --surface-1: #151922;
+  --surface-2: #1c212b;
+  --surface-3: #242a36;
+  --border: #2b3240;
+
+  --text-1: #e7eaf0;
+  --text-2: #a3acba;
+  --text-3: #737d8c;
+
+  --brand: #ff8a3d;
+  --brand-hover: #ff9d5c;
+  --brand-soft: #2d1d10;
+
+  --link: #5aa9ef;
+  --link-soft: #14283c;
+
+  --ok: #3cc7a4;
+  --ok-soft: #102a24;
+  --warn: #f5b544;
+  --warn-soft: #2c2310;
+  --bad: #ff6b5e;
+  --bad-soft: #301717;
+
+  --easy: #2ec4a6;
+  --easy-soft: #0f2924;
+  --medium: #f5b544;
+  --medium-soft: #2c2210;
+  --hard: #ff6b5e;
+  --hard-soft: #301717;
+
+  /* Editor syntax tokens — Dark (SPEC 4.2) */
+  --code-bg: #151922;
+  --code-gutter: #12161e;
+  --code-active-line: #1c222e;
+  --code-selection: #243b57;
+  --code-keyword: #7fb2ff;
+  --code-string: #e39af2;
+  --code-comment: #6fbf7d;
+  --code-number: #f2a65a;
+  --code-builtin: #62d0e8;
+  --code-operator: #a3acba;
+
+  --shadow-1: 0 6px 18px rgba(0, 0, 0, 0.36), 0 1px 4px rgba(0, 0, 0, 0.25);
+  --shadow-2: 0 20px 48px rgba(0, 0, 0, 0.55), 0 6px 16px rgba(0, 0, 0, 0.35);
+
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #0e1116;
+    --surface-1: #151922;
+    --surface-2: #1c212b;
+    --surface-3: #242a36;
+    --border: #2b3240;
+
+    --text-1: #e7eaf0;
+    --text-2: #a3acba;
+    --text-3: #737d8c;
+
+    --brand: #ff8a3d;
+    --brand-hover: #ff9d5c;
+    --brand-soft: #2d1d10;
+
+    --link: #5aa9ef;
+    --link-soft: #14283c;
+
+    --ok: #3cc7a4;
+    --ok-soft: #102a24;
+    --warn: #f5b544;
+    --warn-soft: #2c2310;
+    --bad: #ff6b5e;
+    --bad-soft: #301717;
+
+    --easy: #2ec4a6;
+    --easy-soft: #0f2924;
+    --medium: #f5b544;
+    --medium-soft: #2c2210;
+    --hard: #ff6b5e;
+    --hard-soft: #301717;
+
+    --code-bg: #151922;
+    --code-gutter: #12161e;
+    --code-active-line: #1c222e;
+    --code-selection: #243b57;
+    --code-keyword: #7fb2ff;
+    --code-string: #e39af2;
+    --code-comment: #6fbf7d;
+    --code-number: #f2a65a;
+    --code-builtin: #62d0e8;
+    --code-operator: #a3acba;
+
+    --shadow-1: 0 6px 18px rgba(0, 0, 0, 0.36), 0 1px 4px rgba(0, 0, 0, 0.25);
+    --shadow-2: 0 20px 48px rgba(0, 0, 0, 0.55), 0 6px 16px rgba(0, 0, 0, 0.35);
+
+    color-scheme: dark;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-med: 0ms;
+    --dur-slow: 0ms;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Base element defaults */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg);
+  color: var(--text-1);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-lh);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a {
+  color: var(--link);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+code,
+pre,
+kbd,
+samp,
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
