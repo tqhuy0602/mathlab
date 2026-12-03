@@ -411,9 +411,9 @@ export function ProblemsPage() {
                         gap: 8,
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
                         <StatusIcon status={p.status} />
-                        <span style={{ fontWeight: 600, fontSize: 14 }}>
+                        <span style={{ fontWeight: 600, fontSize: 14, overflowWrap: 'anywhere' }}>
                           {p.number}. {p.title}
                         </span>
                       </div>
@@ -422,6 +422,7 @@ export function ProblemsPage() {
                     <div
                       style={{
                         display: 'flex',
+                        flexWrap: 'wrap',
                         alignItems: 'center',
                         gap: 8,
                         fontSize: 12,

@@ -7,6 +7,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import {
   BookOpen,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -19,6 +20,8 @@ import {
   Lock,
   Maximize2,
   Minimize2,
+  Monitor,
+  Moon,
   MoreHorizontal,
   Play,
   RotateCcw,
@@ -26,12 +29,14 @@ import {
   Shuffle,
   Sparkles,
   Square,
+  Sun,
   Terminal,
   X,
   Zap,
 } from 'lucide-react';
 import { ENGINE_VERSION, type RunResult } from '@mlab/engine';
 import { TOPIC_LABELS, VERDICT_LABELS, type Submission } from '@mlab/schemas';
+import type { ThemePreference } from '@mlab/ui';
 import { api, ApiClientError } from '../lib/api';
 import { ME_QUERY_KEY, useMe } from '../hooks/useAuth';
 import { MatlabWorkerRunner } from '../lib/matlabRunner';
@@ -91,6 +96,8 @@ export function ProblemWorkspacePage() {
   const { data: me } = useMe();
 
   // Workspace defaults to dark mode (SPEC 4.1) unless user switches theme
+  const themePreference = useThemeStore((s) => s.preference);
+  const setThemePreference = useThemeStore((s) => s.setPreference);
   const setWorkspaceOverride = useThemeStore((s) => s.setWorkspaceOverride);
   useEffect(() => {
     setWorkspaceOverride('dark');
@@ -150,9 +157,12 @@ export function ProblemWorkspacePage() {
   const [leftTab, setLeftTab] = useState<'statement' | 'solution' | 'submissions'>('statement');
   const [consoleTab, setConsoleTab] = useState<ConsoleTabId>('command');
   const [mobileView, setMobileView] = useState<'statement' | 'editor' | 'console'>('editor');
-  const [isCompact, setIsCompact] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth < 1024 : false,
+  const [tabletView, setTabletView] = useState<'statement' | 'code'>('code');
+  const [viewportWidth, setViewportWidth] = useState<number>(() =>
+    typeof window !== 'undefined' ? window.innerWidth : 1280,
   );
+  const isMobile = viewportWidth < 768;
+  const isTablet = viewportWidth >= 768 && viewportWidth < 1024;
 
   // Runner & grading state
   const runnerRef = useRef<MatlabWorkerRunner | null>(null);
@@ -184,7 +194,7 @@ export function ProblemWorkspacePage() {
 
   // Responsive listener
   useEffect(() => {
-    const onResize = () => setIsCompact(window.innerWidth < 1024);
+    const onResize = () => setViewportWidth(window.innerWidth);
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
@@ -275,7 +285,8 @@ export function ProblemWorkspacePage() {
 
     setRunning(true);
     setConsoleCollapsed(false);
-    if (isCompact) setMobileView('console');
+    if (isMobile) setMobileView('console');
+    if (isTablet) setTabletView('code');
 
     const res = await runner.runScript(code, {
       files,
@@ -292,7 +303,7 @@ export function ProblemWorkspacePage() {
     } else {
       setConsoleTab('command');
     }
-  }, [code, files, inputs, showInputTab, running, setConsoleCollapsed, isCompact]);
+  }, [code, files, inputs, showInputTab, running, setConsoleCollapsed, isMobile, isTablet]);
 
   const handleStop = useCallback(() => {
     runnerRef.current?.stop();
@@ -321,7 +332,8 @@ export function ProblemWorkspacePage() {
     setSubmitting(true);
     setConsoleCollapsed(false);
     setConsoleTab('grade');
-    if (isCompact) setMobileView('console');
+    if (isMobile) setMobileView('console');
+    if (isTablet) setTabletView('code');
 
     try {
       const sub = await api.submit({ slug: problem.slug, code, files });
@@ -360,7 +372,8 @@ export function ProblemWorkspacePage() {
     queryClient,
     refetchSubmissions,
     setConsoleCollapsed,
-    isCompact,
+    isMobile,
+    isTablet,
   ]);
 
   const handleUnlockHint = async (level: 1 | 2 | 3) => {
@@ -933,7 +946,8 @@ export function ProblemWorkspacePage() {
       }
       onOpenSolution={() => {
         setLeftTab('solution');
-        if (isCompact) setMobileView('statement');
+        if (isMobile) setMobileView('statement');
+        if (isTablet) setTabletView('statement');
       }}
     />
   );
@@ -960,7 +974,7 @@ export function ProblemWorkspacePage() {
             <Link
               to="/problems"
               className="brand-link"
-              style={{ marginRight: 4 }}
+              style={{ marginRight: 0 }}
               aria-label="Về ngân hàng bài"
             >
               <span className="brand-mark" aria-hidden="true">
@@ -968,43 +982,166 @@ export function ProblemWorkspacePage() {
               </span>
             </Link>
 
-            <Button
-              size="sm"
-              variant="ghost"
-              icon={<List size={15} strokeWidth={1.75} />}
-              onClick={() => setDrawerOpen(true)}
-            >
-              Danh sách
-            </Button>
+            {isMobile ? (
+              <DropdownMenu.Root>
+                <DropdownMenu.Trigger asChild>
+                  <button
+                    type="button"
+                    className="icon-btn icon-btn-sm"
+                    aria-label="Menu điều hướng bài tập"
+                  >
+                    <MoreHorizontal size={18} strokeWidth={1.75} />
+                  </button>
+                </DropdownMenu.Trigger>
+                <DropdownMenu.Portal>
+                  <DropdownMenu.Content
+                    className="dropdown-content"
+                    align="start"
+                    sideOffset={6}
+                  >
+                    <DropdownMenu.Item
+                      className="dropdown-item"
+                      onSelect={() => setDrawerOpen(true)}
+                    >
+                      <List size={15} strokeWidth={1.75} />
+                      Danh sách bài
+                    </DropdownMenu.Item>
+                    <DropdownMenu.Item
+                      className="dropdown-item"
+                      disabled={!problem.prevSlug}
+                      onSelect={() =>
+                        problem.prevSlug && navigate(`/problems/${problem.prevSlug}`)
+                      }
+                    >
+                      <ChevronLeft size={15} strokeWidth={1.75} />
+                      Bài trước
+                    </DropdownMenu.Item>
+                    <DropdownMenu.Item
+                      className="dropdown-item"
+                      disabled={!problem.nextSlug}
+                      onSelect={() =>
+                        problem.nextSlug && navigate(`/problems/${problem.nextSlug}`)
+                      }
+                    >
+                      <ChevronRight size={15} strokeWidth={1.75} />
+                      Bài tiếp theo
+                    </DropdownMenu.Item>
+                    <DropdownMenu.Item
+                      className="dropdown-item"
+                      onSelect={() => void handleRandomNav()}
+                    >
+                      <Shuffle size={15} strokeWidth={1.75} />
+                      Bài ngẫu nhiên
+                    </DropdownMenu.Item>
+                    <DropdownMenu.Separator className="dropdown-separator" />
+                    <DropdownMenu.Label className="dropdown-label">
+                      Giao diện
+                    </DropdownMenu.Label>
+                    {(
+                      [
+                        { value: 'light', label: 'Sáng', icon: Sun },
+                        { value: 'dark', label: 'Tối', icon: Moon },
+                        { value: 'system', label: 'Theo hệ thống', icon: Monitor },
+                      ] as Array<{ value: ThemePreference; label: string; icon: typeof Sun }>
+                    ).map((opt) => {
+                      const Icon = opt.icon;
+                      return (
+                        <DropdownMenu.Item
+                          key={opt.value}
+                          className="dropdown-item"
+                          onSelect={() => {
+                            setWorkspaceOverride(null);
+                            setThemePreference(opt.value);
+                          }}
+                        >
+                          <Icon size={15} strokeWidth={1.75} />
+                          <span style={{ flex: 1 }}>{opt.label}</span>
+                          {themePreference === opt.value && (
+                            <Check size={14} strokeWidth={2} />
+                          )}
+                        </DropdownMenu.Item>
+                      );
+                    })}
+                  </DropdownMenu.Content>
+                </DropdownMenu.Portal>
+              </DropdownMenu.Root>
+            ) : (
+              <>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  icon={<List size={15} strokeWidth={1.75} />}
+                  onClick={() => setDrawerOpen(true)}
+                >
+                  Danh sách
+                </Button>
 
-            <IconButton
-              aria-label="Bài trước"
-              tooltip="Bài trước (Alt ←)"
-              size="sm"
-              disabled={!problem.prevSlug}
-              onClick={() => problem.prevSlug && navigate(`/problems/${problem.prevSlug}`)}
-            >
-              <ChevronLeft size={16} strokeWidth={1.75} />
-            </IconButton>
+                <IconButton
+                  aria-label="Bài trước"
+                  tooltip="Bài trước (Alt ←)"
+                  size="sm"
+                  disabled={!problem.prevSlug}
+                  onClick={() =>
+                    problem.prevSlug && navigate(`/problems/${problem.prevSlug}`)
+                  }
+                >
+                  <ChevronLeft size={16} strokeWidth={1.75} />
+                </IconButton>
 
-            <IconButton
-              aria-label="Bài tiếp theo"
-              tooltip="Bài tiếp theo (Alt →)"
-              size="sm"
-              disabled={!problem.nextSlug}
-              onClick={() => problem.nextSlug && navigate(`/problems/${problem.nextSlug}`)}
-            >
-              <ChevronRight size={16} strokeWidth={1.75} />
-            </IconButton>
+                <IconButton
+                  aria-label="Bài tiếp theo"
+                  tooltip="Bài tiếp theo (Alt →)"
+                  size="sm"
+                  disabled={!problem.nextSlug}
+                  onClick={() =>
+                    problem.nextSlug && navigate(`/problems/${problem.nextSlug}`)
+                  }
+                >
+                  <ChevronRight size={16} strokeWidth={1.75} />
+                </IconButton>
 
-            <IconButton
-              aria-label="Chọn bài ngẫu nhiên"
-              tooltip="Bài ngẫu nhiên"
-              size="sm"
-              onClick={() => void handleRandomNav()}
-            >
-              <Shuffle size={15} strokeWidth={1.75} />
-            </IconButton>
+                <IconButton
+                  aria-label="Chọn bài ngẫu nhiên"
+                  tooltip="Bài ngẫu nhiên"
+                  size="sm"
+                  onClick={() => void handleRandomNav()}
+                >
+                  <Shuffle size={15} strokeWidth={1.75} />
+                </IconButton>
+
+                {/* Tablet 768–1023px: Đề bài / Code tab switcher in top bar (SPEC 5.3) */}
+                {isTablet && (
+                  <div
+                    className="workspace-tablet-switch"
+                    role="tablist"
+                    aria-label="Chuyển Đề bài và Code"
+                  >
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={tabletView === 'statement'}
+                      className={`workspace-tablet-tab ${
+                        tabletView === 'statement' ? 'active' : ''
+                      }`}
+                      onClick={() => setTabletView('statement')}
+                    >
+                      Đề bài
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={tabletView === 'code'}
+                      className={`workspace-tablet-tab ${
+                        tabletView === 'code' ? 'active' : ''
+                      }`}
+                      onClick={() => setTabletView('code')}
+                    >
+                      Code
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
           </div>
 
           <div className="workspace-topbar-center">
@@ -1041,72 +1178,84 @@ export function ProblemWorkspacePage() {
             </Button>
           </div>
 
-          <div className="workspace-topbar-right">
-            <button
-              type="button"
-              className="stat-pill"
-              style={{ border: '1px solid var(--border)', cursor: 'pointer' }}
-              onClick={() => setTimerRunning((v) => !v)}
-              onDoubleClick={() => {
-                setTimerRunning(false);
-                setElapsedSec(0);
-              }}
-              title="Bấm để bật/tạm dừng đồng hồ, nhấp đúp để đặt lại"
-              aria-label="Đồng hồ bấm giờ"
-            >
-              <Clock size={13} strokeWidth={1.75} />
-              {formatTimer(elapsedSec)}
-            </button>
+          {!isMobile && (
+            <div className="workspace-topbar-right">
+              <button
+                type="button"
+                className="stat-pill"
+                style={{ border: '1px solid var(--border)', cursor: 'pointer' }}
+                onClick={() => setTimerRunning((v) => !v)}
+                onDoubleClick={() => {
+                  setTimerRunning(false);
+                  setElapsedSec(0);
+                }}
+                title="Bấm để bật/tạm dừng đồng hồ, nhấp đúp để đặt lại"
+                aria-label="Đồng hồ bấm giờ"
+              >
+                <Clock size={13} strokeWidth={1.75} />
+                {formatTimer(elapsedSec)}
+              </button>
 
-            {me && (
-              <span className="stat-pill stat-pill-brand navbar-desktop-stats">
-                <Zap size={13} strokeWidth={1.75} />
-                {me.xp} XP
-              </span>
-            )}
+              {me && !isTablet && (
+                <span className="stat-pill stat-pill-brand">
+                  <Zap size={13} strokeWidth={1.75} />
+                  {me.xp} XP
+                </span>
+              )}
 
-            <ThemeMenuButton />
-          </div>
+              <ThemeMenuButton />
+            </div>
+          )}
         </header>
       )}
 
-      {/* Mobile / Tablet switcher (< 1024px) */}
-      {isCompact && (
-        <div className="workspace-mobile-tabs">
-          <Button
-            size="sm"
-            variant={mobileView === 'statement' ? 'secondary' : 'ghost'}
+      {/* Mobile < 768px: 3-tab switcher (Đề · Code · Kết quả) per SPEC 5.3 */}
+      {isMobile && (
+        <div className="workspace-mobile-tabs" role="tablist" aria-label="Chuyển vùng làm việc">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobileView === 'statement'}
+            className={`workspace-mobile-tab ${mobileView === 'statement' ? 'active' : ''}`}
             onClick={() => setMobileView('statement')}
           >
-            Đề bài
-          </Button>
-          <Button
-            size="sm"
-            variant={mobileView === 'editor' ? 'secondary' : 'ghost'}
+            Đề
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobileView === 'editor'}
+            className={`workspace-mobile-tab ${mobileView === 'editor' ? 'active' : ''}`}
             onClick={() => setMobileView('editor')}
           >
             Code
-          </Button>
-          <Button
-            size="sm"
-            variant={mobileView === 'console' ? 'secondary' : 'ghost'}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobileView === 'console'}
+            className={`workspace-mobile-tab ${mobileView === 'console' ? 'active' : ''}`}
             onClick={() => {
               setConsoleCollapsed(false);
               setMobileView('console');
             }}
           >
             Kết quả
-          </Button>
+          </button>
         </div>
       )}
 
       {/* Main Split Workspace */}
       <div className="workspace-body">
-        {isCompact ? (
-          <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+        {isMobile ? (
+          <div style={{ flex: 1, minHeight: 0, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
             {mobileView === 'statement' && leftPanel}
             {mobileView === 'editor' && editorPanel}
             {mobileView === 'console' && consolePanel}
+          </div>
+        ) : isTablet ? (
+          <div style={{ flex: 1, minHeight: 0, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+            {tabletView === 'statement' ? leftPanel : rightPanel}
           </div>
         ) : focusMode ? (
           rightPanel

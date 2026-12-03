@@ -1,32 +1,52 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import * as Dialog from '@radix-ui/react-dialog';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import {
+  Award,
   BookOpen,
+  Check,
   Code2,
   Flame,
+  Home,
   KeyRound,
   LogOut,
+  Monitor,
+  Moon,
   Search,
   ShieldCheck,
+  Sun,
   Terminal,
+  User,
   X,
   Zap,
 } from 'lucide-react';
 import { TOPIC_LABELS } from '@mlab/schemas';
+import type { ThemePreference } from '@mlab/ui';
 import { useLogout, useMe } from '../hooks/useAuth';
 import { api, ApiClientError } from '../lib/api';
+import { useThemeStore } from '../stores/themeStore';
 import { ThemeMenuButton } from './ThemeToggle';
-import { Button } from './Button';
+import { Button, IconButton } from './Button';
 import { DifficultyBadge, StatusIcon } from './ProblemBadges';
 import { toast } from './ToastProvider';
+
+const THEME_OPTIONS: Array<{ value: ThemePreference; label: string; icon: typeof Sun }> = [
+  { value: 'light', label: 'Giao diện Sáng', icon: Sun },
+  { value: 'dark', label: 'Giao diện Tối', icon: Moon },
+  { value: 'system', label: 'Theo hệ thống', icon: Monitor },
+];
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { data: me } = useMe();
   const logout = useLogout();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const preference = useThemeStore((s) => s.preference);
+  const setPreference = useThemeStore((s) => s.setPreference);
+  const setWorkspaceOverride = useThemeStore((s) => s.setWorkspaceOverride);
 
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteQuery, setPaletteQuery] = useState('');
@@ -108,7 +128,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span className="brand-mark" aria-hidden="true">
                 <Terminal size={16} strokeWidth={2} />
               </span>
-              <span>MATLAB Lab</span>
+              <span className="brand-text">MATLAB Lab</span>
             </Link>
 
             <nav className="nav-links" aria-label="Điều hướng chính">
@@ -120,6 +140,15 @@ export function AppShell({ children }: { children: ReactNode }) {
               >
                 <Code2 size={16} strokeWidth={1.75} />
                 Luyện tập
+              </NavLink>
+              <NavLink
+                to="/exam"
+                className={({ isActive }) =>
+                  `nav-link ${isActive ? 'nav-link-active' : ''}`
+                }
+              >
+                <Award size={16} strokeWidth={1.75} />
+                Thi thử
               </NavLink>
               {me?.role === 'admin' && (
                 <NavLink
@@ -136,9 +165,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
 
           <div className="navbar-right">
+            {/* Desktop search button */}
             <button
               type="button"
-              className="search-trigger"
+              className="search-trigger navbar-desktop-only"
               onClick={() => setPaletteOpen(true)}
               aria-label="Tìm kiếm bài tập (Ctrl K)"
             >
@@ -147,8 +177,18 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span className="kbd">Ctrl K</span>
             </button>
 
+            {/* Mobile search icon button */}
+            <span className="navbar-mobile-only">
+              <IconButton
+                aria-label="Tìm kiếm bài tập"
+                onClick={() => setPaletteOpen(true)}
+              >
+                <Search size={18} strokeWidth={1.75} />
+              </IconButton>
+            </span>
+
             {me && (
-              <div className="navbar-desktop-stats" style={{ display: 'flex', gap: 6 }}>
+              <div className="navbar-desktop-stats">
                 <span className="stat-pill" title="Chuỗi ngày luyện tập">
                   <Flame size={14} strokeWidth={1.75} style={{ color: 'var(--warn)' }} />
                   {me.streak}
@@ -163,7 +203,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               </div>
             )}
 
-            <ThemeMenuButton />
+            <span className="navbar-desktop-only">
+              <ThemeMenuButton />
+            </span>
 
             {me && (
               <DropdownMenu.Root>
@@ -187,10 +229,17 @@ export function AppShell({ children }: { children: ReactNode }) {
                         {me.displayName || me.username}
                       </div>
                       <div style={{ fontWeight: 400 }}>
-                        @{me.username} · Cấp {me.level}
+                        @{me.username} · Cấp {me.level} · {me.xp} XP
                       </div>
                     </DropdownMenu.Label>
                     <DropdownMenu.Separator className="dropdown-separator" />
+                    <DropdownMenu.Item
+                      className="dropdown-item"
+                      onSelect={() => navigate('/me')}
+                    >
+                      <User size={15} strokeWidth={1.75} />
+                      Hồ sơ của tôi
+                    </DropdownMenu.Item>
                     <DropdownMenu.Item
                       className="dropdown-item"
                       onSelect={() => setChangePwOpen(true)}
@@ -207,6 +256,28 @@ export function AppShell({ children }: { children: ReactNode }) {
                         Quản lý tài khoản
                       </DropdownMenu.Item>
                     )}
+                    <DropdownMenu.Separator className="dropdown-separator" />
+                    <DropdownMenu.Label className="dropdown-label">
+                      Giao diện
+                    </DropdownMenu.Label>
+                    {THEME_OPTIONS.map((opt) => {
+                      const Icon = opt.icon;
+                      const selected = preference === opt.value;
+                      return (
+                        <DropdownMenu.Item
+                          key={opt.value}
+                          className="dropdown-item"
+                          onSelect={() => {
+                            setWorkspaceOverride(null);
+                            setPreference(opt.value);
+                          }}
+                        >
+                          <Icon size={15} strokeWidth={1.75} />
+                          <span style={{ flex: 1 }}>{opt.label}</span>
+                          {selected && <Check size={14} strokeWidth={2} />}
+                        </DropdownMenu.Item>
+                      );
+                    })}
                     <DropdownMenu.Separator className="dropdown-separator" />
                     <DropdownMenu.Item
                       className="dropdown-item dropdown-item-danger"
@@ -229,7 +300,15 @@ export function AppShell({ children }: { children: ReactNode }) {
         MATLAB Lab — Dự án học tập phi lợi nhuận, không liên kết với MathWorks.
       </footer>
 
+      {/* Mobile bottom tab bar: 4 items per SPEC section 3 */}
       <nav className="mobile-tabbar" aria-label="Điều hướng di động">
+        <Link
+          to="/problems"
+          className={`mobile-tabbar-item ${location.pathname === '/' ? 'active' : ''}`}
+        >
+          <Home size={18} strokeWidth={1.75} />
+          <span>Trang chủ</span>
+        </Link>
         <NavLink
           to="/problems"
           className={({ isActive }) =>
@@ -239,17 +318,24 @@ export function AppShell({ children }: { children: ReactNode }) {
           <BookOpen size={18} strokeWidth={1.75} />
           <span>Luyện tập</span>
         </NavLink>
-        {me?.role === 'admin' && (
-          <NavLink
-            to="/admin/users"
-            className={({ isActive }) =>
-              `mobile-tabbar-item ${isActive ? 'active' : ''}`
-            }
-          >
-            <ShieldCheck size={18} strokeWidth={1.75} />
-            <span>Quản trị</span>
-          </NavLink>
-        )}
+        <NavLink
+          to="/exam"
+          className={({ isActive }) =>
+            `mobile-tabbar-item ${isActive ? 'active' : ''}`
+          }
+        >
+          <Award size={18} strokeWidth={1.75} />
+          <span>Thi thử</span>
+        </NavLink>
+        <NavLink
+          to="/me"
+          className={({ isActive }) =>
+            `mobile-tabbar-item ${isActive ? 'active' : ''}`
+          }
+        >
+          <User size={18} strokeWidth={1.75} />
+          <span>Hồ sơ</span>
+        </NavLink>
       </nav>
 
       {/* Command Palette (Ctrl+K) */}
@@ -304,7 +390,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   }}
                 >
                   <StatusIcon status={item.status} />
-                  <span style={{ flex: 1, fontWeight: 500 }}>
+                  <span style={{ flex: 1, fontWeight: 500, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {item.number}. {item.title}
                   </span>
                   <span className="badge badge-neutral">{TOPIC_LABELS[item.topic]}</span>

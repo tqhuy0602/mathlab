@@ -9,6 +9,8 @@ import { Skeleton } from './components/Feedback';
 import { LoginPage } from './pages/LoginPage';
 import { FirstLoginPage } from './pages/FirstLoginPage';
 import { ProblemsPage } from './pages/ProblemsPage';
+import { ExamPlaceholderPage } from './pages/ExamPlaceholderPage';
+import { ProfilePage } from './pages/ProfilePage';
 
 const ProblemWorkspacePage = lazy(() =>
   import('./pages/ProblemWorkspacePage').then((m) => ({
@@ -86,6 +88,22 @@ export function App() {
                     <Suspense fallback={<RouteFallback />}>
                       <ProblemWorkspacePage />
                     </Suspense>
+                  </AuthGuard>
+                }
+              />
+              <Route
+                path="/exam"
+                element={
+                  <AuthGuard>
+                    <ExamPlaceholderPage />
+                  </AuthGuard>
+                }
+              />
+              <Route
+                path="/me"
+                element={
+                  <AuthGuard>
+                    <ProfilePage />
                   </AuthGuard>
                 }
               />
