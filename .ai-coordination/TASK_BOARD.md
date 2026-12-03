@@ -11,8 +11,8 @@ Lifecycle: TODO → ASSIGNED → IN_PROGRESS → REVIEW → DONE
 | T3 | Codex (A) | Problem bank, profile, exam placeholder, admin users | T2 | DONE |
 | T4 | Codex (B) | Workspace, editor chrome, console, grading view; split monolith | T2 | DONE |
 | T5 | Antigravity | Visual QA sweep (after screenshots) → QA_REPORT findings | T3, T4 | DONE |
-| T6 | Codex | Fix QA findings | T5 | ASSIGNED |
-| T7 | Claude | Integration, flow tests, acceptance, changelog | T6 | TODO |
+| T6 | Codex | Fix QA findings | T5 | DONE |
+| T7 | Claude | Integration, flow tests, acceptance, changelog | T6 | DONE |
 
 ---
 

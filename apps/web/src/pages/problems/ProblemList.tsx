@@ -103,7 +103,7 @@ export function ProblemList({
               <span className={`font-mono tabular-nums ${styles.problemNumber}`}>
                 {problem.number}.
               </span>
-              <span>{problem.title}</span>
+              <span className={styles.problemTitle}>{problem.title}</span>
             </Link>
           );
 

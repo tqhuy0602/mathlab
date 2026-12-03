@@ -23,6 +23,7 @@ export function StatusBar({
         <span className={styles.draftStatus} data-draft={draft} role="status">
           {draftLabels[draft]}
         </span>
+        <span className={styles.statusSeparator} aria-hidden>·</span>
         <span className={styles.cursorFull}>{position}</span>
         <span className={styles.cursorCompact} title={position} aria-label={position}>
           D{cursor.line}:C{cursor.col}
@@ -31,7 +32,10 @@ export function StatusBar({
       <div className={styles.statusGroup}>
         <span>Engine {ENGINE_VERSION}</span>
         {durationMs !== undefined && (
-          <span className={styles.runDuration}>Chạy {Math.round(durationMs)} ms</span>
+          <>
+            <span className={styles.statusSeparator} aria-hidden>·</span>
+            <span className={styles.runDuration}>Chạy {Math.round(durationMs)} ms</span>
+          </>
         )}
       </div>
     </footer>

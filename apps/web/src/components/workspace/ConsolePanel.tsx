@@ -48,6 +48,7 @@ export interface ConsolePanelProps {
   showInputTab: boolean;
   inputs: string[];
   onInputsChange: (next: string[]) => void;
+  collapsible?: boolean;
   collapsed: boolean;
   onToggleCollapsed: () => void;
   nextSlug: string | null;
@@ -130,13 +131,9 @@ function GradePanel({
       {submission.result.verdict === 'accepted' && (
         <div className={styles.gradeActions}>
           {nextSlug && onGoNext && (
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={onGoNext}
-              icon={<ArrowRight size={14} strokeWidth={1.75} />}
-            >
+            <Button variant="primary" size="sm" onClick={onGoNext}>
               Bài tiếp theo
+              <ArrowRight size={14} strokeWidth={1.75} aria-hidden />
             </Button>
           )}
           {onOpenSolution && (
@@ -283,6 +280,7 @@ export function ConsolePanel({
   showInputTab,
   inputs,
   onInputsChange,
+  collapsible = true,
   collapsed,
   onToggleCollapsed,
   nextSlug,
@@ -343,22 +341,24 @@ export function ConsolePanel({
             </Tabs.Trigger>
           )}
         </Tabs.List>
-        <IconButton
-          aria-label={collapsed ? 'Mở bảng kết quả' : 'Thu gọn bảng kết quả'}
-          tooltip={collapsed ? 'Mở bảng kết quả (Ctrl J)' : 'Thu gọn bảng kết quả (Ctrl J)'}
-          aria-expanded={!collapsed}
-          size="sm"
-          onClick={onToggleCollapsed}
-        >
-          {collapsed ? (
-            <ChevronUp size={16} strokeWidth={1.75} aria-hidden />
-          ) : (
-            <ChevronDown size={16} strokeWidth={1.75} aria-hidden />
-          )}
-        </IconButton>
+        {collapsible && (
+          <IconButton
+            aria-label={collapsed ? 'Mở bảng kết quả' : 'Thu gọn bảng kết quả'}
+            tooltip={collapsed ? 'Mở bảng kết quả (Ctrl J)' : 'Thu gọn bảng kết quả (Ctrl J)'}
+            aria-expanded={!collapsed}
+            size="sm"
+            onClick={onToggleCollapsed}
+          >
+            {collapsed ? (
+              <ChevronUp size={16} strokeWidth={1.75} aria-hidden />
+            ) : (
+              <ChevronDown size={16} strokeWidth={1.75} aria-hidden />
+            )}
+          </IconButton>
+        )}
       </div>
 
-      {!collapsed && (
+      {(!collapsible || !collapsed) && (
         <>
           <Tabs.Content value="grade" className={styles.scroll}>
             <GradePanel

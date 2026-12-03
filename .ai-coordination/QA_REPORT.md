@@ -35,5 +35,24 @@ Visual QA sweep conducted on 2026-12-04 across all 42 `screenshots/after/*.png` 
 - **`DifficultyBadge` subtle 22% hairline border:** `DESIGN_SYSTEM.md` §7.6 lists an optional `1px solid color-mix(in srgb, <fg> 22%, transparent)` border; currently borderless soft fills (passes AA contrast cleanly).
 - **Password show/hide toggle in `AppShell` Change Password dialog:** Present on `/login` and `/first-login`, omitted on the 3 password fields in `AppShell.tsx:343-378` (optional parity enhancement).
 
-## Final acceptance (Claude, T7)
-_pending_
+## Final acceptance (Claude, T7) — 2026-12-04 — ACCEPTED
+| MASTER_PLAN §5 criterion | Result |
+|---|---|
+| 1. typecheck + tests + build | PASS — turbo `--force` 10/10 tasks; engine 235, checks 37, api 34 tests; web build OK |
+| 2. Existing flows | PASS — `tools/ui-snap/flows.py` 16/16 against live API (auth, wrong password, URL filters, empty state, Run=2450, Submit 10/10, admin list) |
+| 3. No page errors / no 390px overflow | PASS — 42-shot sweep 0 page errors; scrollWidth=390 on /problems, workspace, /me, /exam |
+| 4. Focus-visible, aria-label, contrast | PASS — 0 → 26 `:focus-visible` rules; 32 token pairs ≥ 4.5:1 (recomputed); icon buttons labelled |
+| 5. Reduced motion | PASS — 9 `prefers-reduced-motion` handlers |
+| 6. Inline styles runtime-only | PASS w/ note — ~170 → 5; 3 runtime (progress width, split ratio), 2 static `flex: 1` in SplitPane (P3 follow-up) |
+| 7. Bundle ≤ 250 KB gzip, no new deps | PASS — index 131.9 KB gzip (CodeMirror 114 KB lazy chunk); 0 new dependencies |
+| 8. No hard-coded hex outside tokens/SVG | PASS — 0 in apps/web/src |
+
+QA findings: QA-1…QA-14 all FIXED by Codex (T6); P1s re-verified by Claude (`screenshots/after/qa1-mobile-result-dark.png`, `after/problems-desktop-light.png`). Legacy CSS: 1,227 lines removed, `legacy.css` deleted.
+Before/after: `screenshots/compare/*.png` (9 key screens).
+
+### Known issues / remaining improvements
+- P3: SplitPane static `flex: 1` inline styles → move to CSS.
+- Pre-existing: after first-login password change the app skips the optional profile step (spec §5.9) and goes to `/problems`.
+- Editor runtime-error markers only for single-file runs (engine reports line/col without file name).
+- Not in scope (needs product approval): dashboard `/`, real exam room, plans, cheatsheet, profile heatmap/badges, Free/Plus/Pro tiers.
+- No ESLint config and no committed web unit tests; Playwright checks live in `tools/ui-snap/` (not yet in CI).

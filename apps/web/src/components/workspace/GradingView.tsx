@@ -71,9 +71,9 @@ export function VerdictBanner({
           <div className={styles.verdictTitle} aria-hidden>
             {label} ·{' '}
             <span className={styles.numbers}>
-              {animate ? <AnimatedScore score={result.score} /> : result.score}/{result.maxScore}{' '}
-              điểm
-            </span>
+              {animate ? <AnimatedScore score={result.score} /> : result.score}/{result.maxScore}
+            </span>{' '}
+            điểm
           </div>
           {result.message && <p className={styles.verdictMessage}>{result.message}</p>}
         </div>

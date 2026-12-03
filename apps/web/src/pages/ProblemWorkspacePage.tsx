@@ -128,6 +128,7 @@ export function ProblemWorkspacePage() {
       showInputTab={session.showInputTab}
       inputs={session.inputs}
       onInputsChange={session.setInputs}
+      collapsible={!isMobile}
       collapsed={session.consoleCollapsed}
       onToggleCollapsed={session.toggleConsoleCollapsed}
       nextSlug={nextSlug}
@@ -158,6 +159,7 @@ export function ProblemWorkspacePage() {
   return (
     <Tabs.Root
       className={styles.root}
+      data-workspace="true"
       value={
         isMobile
           ? session.mobileView

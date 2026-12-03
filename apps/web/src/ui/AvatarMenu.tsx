@@ -2,7 +2,6 @@ import { useRef, type Ref } from 'react';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import {
   Check,
-  ChevronRight,
   KeyRound,
   LogOut,
   Monitor,
@@ -126,18 +125,8 @@ export function AvatarMenu({
             </Menu.Item>
           )}
           <Menu.Separator className="ui-menu-separator" />
-          <Menu.Sub>
-            <Menu.SubTrigger className="ui-menu-item">
-              <Monitor size={16} strokeWidth={1.75} aria-hidden />
-              Giao diện
-              <ChevronRight className="ui-menu-indicator" size={14} strokeWidth={2} aria-hidden />
-            </Menu.SubTrigger>
-            <Menu.Portal>
-              <Menu.SubContent className="ui-menu" sideOffset={6}>
-                <ThemeMenuOptions preference={preference} onThemeChange={onThemeChange} />
-              </Menu.SubContent>
-            </Menu.Portal>
-          </Menu.Sub>
+          <Menu.Label className="ui-menu-label">Giao diện</Menu.Label>
+          <ThemeMenuOptions preference={preference} onThemeChange={onThemeChange} />
           <Menu.Separator className="ui-menu-separator" />
           <Menu.Item className="ui-menu-item ui-menu-danger" onSelect={onLogout}>
             <LogOut size={16} strokeWidth={1.75} aria-hidden />

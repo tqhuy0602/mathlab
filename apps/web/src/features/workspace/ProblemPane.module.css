@@ -199,8 +199,7 @@
 
 .weight {
   color: var(--text-2);
-  font: var(--text-micro-size)/var(--text-micro-lh) var(--font-mono);
-  font-variant-numeric: tabular-nums;
+  font: var(--text-micro-size)/var(--text-micro-lh) var(--font-sans);
   white-space: nowrap;
 }
 

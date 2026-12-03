@@ -34,7 +34,10 @@ function AdminUserCard({ user, actions }: { user: AdminUserData; actions: UserAc
         {user.displayName || '—'} · {user.cohort || 'Chưa phân lớp'} · {ROLE_LABELS[user.role]}
       </p>
       <p className={styles.timestamp}>
-        Đăng nhập: <span className="font-mono tabular-nums">{formatDate(user.lastLoginAt)}</span>
+        Đăng nhập:{' '}
+        <span className={user.lastLoginAt ? 'font-mono' : undefined}>
+          {formatDate(user.lastLoginAt)}
+        </span>
       </p>
     </Card>
   );
@@ -80,7 +83,9 @@ export function AdminUsersTable({
             <td>
               <UserStatusBadge status={user.status} />
             </td>
-            <td className={`font-mono ${styles.timestamp}`}>{formatDate(user.lastLoginAt)}</td>
+            <td className={user.lastLoginAt ? `${styles.timestamp} font-mono` : styles.timestamp}>
+              {formatDate(user.lastLoginAt)}
+            </td>
             <td>
               <UserActionsMenu user={user} actions={actions} />
             </td>

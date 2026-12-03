@@ -25,7 +25,11 @@
 .contour {
   width: 120px;
   flex: 0 0 auto;
-  opacity: 0.35;
+  opacity: 0.42;
+}
+
+:global(:root[data-theme='dark']) .contour {
+  opacity: 0.6;
 }
 
 .contour svg {
@@ -112,8 +116,20 @@
   align-items: baseline;
   gap: var(--space-1);
   padding-block: var(--space-1);
+  color: var(--text-1);
   font-weight: 600;
+  text-decoration: none;
   overflow-wrap: anywhere;
+}
+
+.titleLink:hover {
+  color: var(--text-1);
+  text-decoration: none;
+}
+
+.titleLink:hover .problemTitle,
+.titleLink:focus-visible .problemTitle {
+  text-decoration: underline;
 }
 
 .problemNumber {
@@ -330,6 +346,14 @@
   .layout {
     grid-template-columns: minmax(0, 1fr) 248px;
     column-gap: var(--space-5);
+  }
+
+  .toolbar {
+    flex-wrap: wrap;
+  }
+
+  .search {
+    flex: 1 1 200px;
   }
 
   .source {

@@ -99,7 +99,7 @@ export function LoginPage() {
 
           <form onSubmit={handleSubmit} className="auth-fields">
             {error && (
-              <div className="ui-alert alert alert-bad" data-variant="bad" role="alert">
+              <div className="ui-alert" data-variant="bad" role="alert">
                 <AlertCircle size={16} strokeWidth={1.75} aria-hidden />
                 <span>{error}</span>
               </div>

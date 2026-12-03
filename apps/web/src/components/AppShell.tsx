@@ -310,7 +310,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                 >
                   <StatusIcon status={item.status} />
                   <span className="command-palette-result-title">
-                    <span className="tabular-nums">{item.number}.</span> {item.title}
+                    <span className="font-mono tabular-nums command-palette-number">
+                      {item.number}.
+                    </span>{' '}
+                    {item.title}
                   </span>
                   <Badge className="command-palette-topic">{TOPIC_LABELS[item.topic]}</Badge>
                   <DifficultyBadge level={item.level} />
@@ -335,7 +338,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         >
           <form onSubmit={handleChangePassword} className="auth-fields">
             {pwError && (
-              <div className="ui-alert alert alert-bad" data-variant="bad" role="alert">
+              <div className="ui-alert" data-variant="bad" role="alert">
                 <AlertCircle size={16} strokeWidth={1.75} aria-hidden />
                 <span>{pwError}</span>
               </div>

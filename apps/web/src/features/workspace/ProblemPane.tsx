@@ -152,7 +152,9 @@ function Statement({
             {problem.publicChecks.map((criterion) => (
               <li key={criterion.id}>
                 <span className={styles.criterion}>{criterion.label}</span>
-                <span className={styles.weight}>{criterion.maxScore} điểm</span>
+                <span className={styles.weight}>
+                  <span className={layout.numeric}>{criterion.maxScore}</span> điểm
+                </span>
               </li>
             ))}
           </ul>

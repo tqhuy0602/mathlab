@@ -21,6 +21,26 @@
   flex: none;
 }
 
+@media (width < 768px) {
+  .header {
+    flex-basis: auto;
+    padding-right: 0;
+  }
+
+  .tabs:global(.ui-tabs-list) {
+    height: auto;
+    padding-inline: var(--space-1);
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .tabs button {
+    padding-inline: var(--space-2);
+    gap: var(--space-1);
+    font-size: 12.5px;
+  }
+}
+
 .scroll {
   flex: 1;
   min-width: 0;

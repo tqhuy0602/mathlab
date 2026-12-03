@@ -41,7 +41,9 @@ export function Select<Value extends string>({
           className={`ui-select ui-input ${className ?? ''}`}
           data-filtered={!!selected && defaultValue !== undefined && value !== defaultValue}
         >
-          {prefix && <span className="ui-select-prefix">{prefix}</span>}
+          {prefix && (
+            <span className="ui-select-prefix">{prefix.endsWith(':') ? prefix : `${prefix}:`}</span>
+          )}
           <span className="ui-select-value">{selected?.label ?? placeholder}</span>
           <ChevronDown size={14} strokeWidth={2} className="ui-select-chevron" aria-hidden />
         </button>

@@ -167,3 +167,27 @@ Completed full visual QA sweep comparing `screenshots/before/` vs `screenshots/a
 
 ## 2026-12-04 · Claude · T5 review — ACCEPTED
 No code changes by Antigravity (verified). P1 QA-1 reproduced from `qa/workspace-mobile-collapsed-bug-dark.png` (empty Kết quả view after collapse; Figure tab clipped). P1 QA-2 confirmed (title links in --link blue vs spec --text-1). All 14 findings forwarded to Codex as T6.
+
+## 2026-12-04 · Codex · T6 (COMPLETE)
+
+- QA-1 FIXED — “Kết quả” fills the available height below 768 px with a compact, horizontally scrollable tab strip and no collapse button. Collapse remains available at 768 px and above.
+- QA-2 FIXED — Problem table titles use `--text-1`. Hover and keyboard focus underline the title text, the number stays muted, and the native link retains its focus ring.
+- QA-3 FIXED — The exam header aligns with the card at each breakpoint, and the card heading uses the H2 scale.
+- QA-4 FIXED — The profile monogram has a distinct surface and stronger border. The tablet header and card stack share a centered 680 px maximum width.
+- QA-5 FIXED — Workspace toasts clear the status bar by 12 px, including its safe-area inset.
+- QA-6 FIXED — The avatar menu displays the theme choices in an inline radio group with the active checkmark.
+- QA-7 FIXED — The forward arrow trails “Bài tiếp theo”.
+- QA-8 FIXED — The compact desktop toolbar wraps and gives search a 200 px flex basis so the placeholder remains readable with active filters.
+- QA-9 FIXED — Select prefixes display a single colon.
+- QA-10 FIXED — Score numerals and admin timestamps use monospace. “điểm” and “Chưa lần nào” use sans-serif.
+- QA-11 FIXED — The problem contour and profile wireframe use the specified light and dark opacities.
+- QA-12 FIXED — The workspace status bar shows middot separators with desktop and tablet metadata.
+- QA-13 FIXED — Command Palette problem numbers use muted, tabular monospace.
+- QA-14 FIXED — Audited 185 selectors and keyframes with `rg` across `apps/web/src`. Deleted the 1,369-line `legacy.css` and its import, moving 142 lines of live Markdown and split-pane CSS and discarding 1,227 lines. The three auth error surfaces use `ui-alert`.
+
+Web typecheck and production build, root typecheck and tests, and `git diff --check` passed. The browser flow suite passed 16/16 and the 42-shot sweep logged zero page errors. Targeted checks covered desktop and tablet collapse, all five mobile console tabs, title focus and hover, both themes, reduced motion, account creation, and auth errors. The sandbox denied the localhost bind, so Playwright served production assets and routed requests to the real Fastify API via `inject` with a seeded in-memory database. The sweep used fallback fonts for remote font assets.
+
+No QA findings remain open. Live HTTP integration remains for T7.
+
+## 2026-12-04 · Claude · T6 review + T7 acceptance — DONE
+Re-ran everything myself (turbo --force, flows.py 16/16, 42-shot sweep, QA-1/QA-2 re-capture). Frozen paths untouched across T2–T6. Redesign accepted on branch `redesign/ui`; not merged, not pushed — awaiting user decision.
