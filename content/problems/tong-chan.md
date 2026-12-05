@@ -14,7 +14,7 @@ starter: |
 Viết chương trình tính $S = 2 + 4 + \dots + 98$ bằng vòng lặp `for`. Lưu kết quả vào biến `S`.
 
 ## Kết quả mong đợi
-Biến `S` chứa tổng cần tính.
+Biến `S` chứa tổng $2 + 4 + \dots + 98 = 2450$.
 
 ## Gợi ý 1
 Các số chẵn từ 2 đến 98 cách nhau 2 đơn vị: dùng bước nhảy trong vòng lặp.
@@ -37,6 +37,13 @@ for k = 2:2:98
     S = S + k;
 end
 ```
-- Dòng 1: khởi tạo tổng bằng 0.
-- Dòng 2: `k` chạy qua 2, 4, …, 98.
-- Dòng 3: cộng dồn `k` vào `S`.
+
+**Đáp án:** `S = 2450` (gồm 49 số hạng chẵn từ 2 đến 98).
+
+- Dòng 1: khởi tạo tổng `S` bằng `0` trước khi cộng dồn.
+- Dòng 2: biến đếm `k` chạy qua các giá trị `2, 4, 6, …, 98` nhờ bước nhảy `2`.
+- Dòng 3: cộng dồn từng giá trị `k` vào `S`.
+
+**Lỗi hay gặp:**
+- Nhầm cận trên thành `100` (`for k = 2:2:100`), cho ra `2550` thay vì `2450`.
+- Dùng hàm `sum(2:2:98)` thay vì vòng lặp `for`, vi phạm yêu cầu đề bài.

@@ -55,4 +55,11 @@ end
 d = a;
 end
 ```
+
+**Đáp án mẫu:** `ucln(12, 18) = 6`, `ucln(100, 75) = 25`, `ucln(7, 13) = 1`.
+
 Mỗi vòng thay `(a, b)` bằng `(b, a mod b)`; khi `b = 0` thì `a` là ƯCLN.
+
+**Lỗi hay gặp:**
+- Cập nhật `a = b;` trước khi tính `mod(a, b)` hoặc ghi đè `b` trước khi gán `a = b`, khiến vòng lặp sai hoặc lặp vô hạn.
+- Gọi trực tiếp hàm có sẵn `gcd(a, b)`, vi phạm ràng buộc đề bài.
