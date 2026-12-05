@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { eq, and, desc, sql } from 'drizzle-orm';
+import { eq, and, desc, isNull, ne, or, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -15,7 +15,7 @@ import { makeSystemErrorResult } from '../grading-pool.js';
 import type { Database } from '../db/index.js';
 import { hintUnlocks, problemProgress, submissions, xpEvents } from '../db/schema.js';
 import { AppError } from '../errors.js';
-import { assertPasswordChanged, authenticateRequest } from '../auth/middleware.js';
+import { assertPasswordChanged, authenticateRequest, isPremiumActive } from '../auth/middleware.js';
 import type { ProblemStore } from './problems.js';
 import type { SlidingWindowLimiter } from '../rate-limit.js';
 
@@ -44,6 +44,19 @@ export async function registerSubmissionRoutes(
       const { user } = await authenticateRequest(db, request, reply);
       assertPasswordChanged(request);
 
+      const { slug, code, files } = request.body;
+      const problem = store.bySlug.get(slug);
+      if (!problem) {
+        throw new AppError(404, 'PROBLEM_NOT_FOUND', 'Không tìm thấy bài tập.');
+      }
+      if (problem.premium && !isPremiumActive(user)) {
+        throw new AppError(
+          403,
+          'PREMIUM_REQUIRED',
+          'Bài tập nâng cao này dành riêng cho tài khoản MATLAB Lab Premium.',
+        );
+      }
+
       const limit = submissionLimiter.checkAndConsume(user.id);
       if (!limit.allowed) {
         reply.header('Retry-After', String(limit.retryAfterSec));
@@ -52,12 +65,6 @@ export async function registerSubmissionRoutes(
           'RATE_LIMITED',
           `Bạn thao tác quá nhanh. Thử lại sau ${limit.retryAfterSec} giây.`,
         );
-      }
-
-      const { slug, code, files } = request.body;
-      const problem = store.bySlug.get(slug);
-      if (!problem) {
-        throw new AppError(404, 'PROBLEM_NOT_FOUND', 'Không tìm thấy bài tập.');
       }
 
       let result: GradeResult;
@@ -225,6 +232,9 @@ export async function registerSubmissionRoutes(
     {
       schema: {
         params: z.object({ slug: z.string().min(1) }),
+        querystring: z.object({
+          limit: z.coerce.number().int().min(1).max(100).default(50),
+        }),
         response: { 200: z.array(SubmissionListItem) },
       },
     },
@@ -232,8 +242,16 @@ export async function registerSubmissionRoutes(
       const { user } = await authenticateRequest(db, request, reply);
       assertPasswordChanged(request);
 
-      if (!store.bySlug.has(request.params.slug)) {
+      const problem = store.bySlug.get(request.params.slug);
+      if (!problem) {
         throw new AppError(404, 'PROBLEM_NOT_FOUND', 'Không tìm thấy bài tập.');
+      }
+      if (problem.premium && !isPremiumActive(user)) {
+        throw new AppError(
+          403,
+          'PREMIUM_REQUIRED',
+          'Bài tập nâng cao này dành riêng cho tài khoản MATLAB Lab Premium.',
+        );
       }
 
       const rows = await db
@@ -243,9 +261,11 @@ export async function registerSubmissionRoutes(
           and(
             eq(submissions.userId, user.id),
             eq(submissions.problemSlug, request.params.slug),
+            or(isNull(submissions.verdict), ne(submissions.verdict, 'system_error')),
           ),
         )
-        .orderBy(desc(submissions.createdAt));
+        .orderBy(desc(submissions.createdAt))
+        .limit(request.query.limit);
 
       return rows.map((row) => ({
         id: row.id,

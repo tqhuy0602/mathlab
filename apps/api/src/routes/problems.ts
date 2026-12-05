@@ -3,7 +3,9 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import {
+  FunctionFilesMap,
   HintPublic,
+  MAX_CODE_LENGTH,
   ProblemDetail,
   ProblemListQuery,
   ProblemListResponse,
@@ -15,7 +17,18 @@ import { checkLabel } from '@mlab/checks';
 import type { Database } from '../db/index.js';
 import { drafts, hintUnlocks, problemProgress } from '../db/schema.js';
 import { AppError } from '../errors.js';
-import { assertPasswordChanged, authenticateRequest } from '../auth/middleware.js';
+import { assertPasswordChanged, authenticateRequest, isPremiumActive } from '../auth/middleware.js';
+import type { UserRow } from '../db/schema.js';
+
+function assertProblemAccess(problem: ProblemDef, user: UserRow): void {
+  if (problem.premium && !isPremiumActive(user)) {
+    throw new AppError(
+      403,
+      'PREMIUM_REQUIRED',
+      'Bài tập nâng cao này dành riêng cho tài khoản MATLAB Lab Premium.',
+    );
+  }
+}
 
 const HINT_TITLES: Record<1 | 2 | 3, string> = {
   1: 'Ý tưởng',
@@ -30,8 +43,8 @@ function getHintBody(hints: [string, string, string], level: 1 | 2 | 3): string 
 }
 
 const DraftSchema = z.object({
-  code: z.string().max(20000),
-  files: z.record(z.string(), z.string().max(20000)).default({}),
+  code: z.string().max(MAX_CODE_LENGTH, `Mã nguồn không được vượt quá ${MAX_CODE_LENGTH} ký tự`),
+  files: FunctionFilesMap.default({}),
 });
 
 const SolutionUnlockResponse = z.object({
@@ -167,9 +180,12 @@ export async function registerProblemRoutes(
       };
       let totalSolved = 0;
 
+      const userHasPremium = isPremiumActive(user);
       const allSummaries: ProblemSummary[] = store.list.map((p) => {
         const prog = progressMap.get(p.slug);
         const status = computeStatus(prog);
+        const isPro = Boolean(p.premium);
+        const locked = isPro && !userHasPremium;
         byLevel[p.level][1] += 1;
         if (status === 'solved') {
           byLevel[p.level][0] += 1;
@@ -185,7 +201,9 @@ export async function registerProblemRoutes(
           tags: p.tags,
           acceptanceRate: acceptanceMap.get(p.slug) ?? null,
           status,
-          excerpt: extractExcerpt(p.statementMd),
+          excerpt: locked ? '' : extractExcerpt(p.statementMd),
+          premium: isPro,
+          locked,
         };
       });
 
@@ -278,6 +296,7 @@ export async function registerProblemRoutes(
       if (!problem) {
         throw new AppError(404, 'PROBLEM_NOT_FOUND', 'Không tìm thấy bài tập.');
       }
+      assertProblemAccess(problem, user);
 
       const [progRow] = await db
         .select()
@@ -333,10 +352,13 @@ export async function registerProblemRoutes(
         acceptanceRate: acceptanceMap.get(problem.slug) ?? null,
         status,
         excerpt: extractExcerpt(problem.statementMd),
+        premium: Boolean(problem.premium),
+        locked: false,
         statementMd: problem.statementMd,
         expectedMd: problem.expectedMd,
         starter: problem.starter,
         functionFiles: Object.keys(problem.functionFiles),
+        starterFiles: { ...problem.functionFiles },
         usesInput: usesInput(problem),
         hints,
         publicChecks: toPublicChecks(problem.checks),
@@ -374,6 +396,7 @@ export async function registerProblemRoutes(
       if (!problem) {
         throw new AppError(404, 'PROBLEM_NOT_FOUND', 'Không tìm thấy bài tập.');
       }
+      assertProblemAccess(problem, user);
 
       const existing = await db
         .select()
@@ -446,6 +469,7 @@ export async function registerProblemRoutes(
       if (!problem) {
         throw new AppError(404, 'PROBLEM_NOT_FOUND', 'Không tìm thấy bài tập.');
       }
+      assertProblemAccess(problem, user);
 
       await db
         .insert(problemProgress)
@@ -485,6 +509,7 @@ export async function registerProblemRoutes(
       if (!problem) {
         throw new AppError(404, 'PROBLEM_NOT_FOUND', 'Không tìm thấy bài tập.');
       }
+      assertProblemAccess(problem, user);
 
       const [row] = await db
         .select()
@@ -524,6 +549,7 @@ export async function registerProblemRoutes(
       if (!problem) {
         throw new AppError(404, 'PROBLEM_NOT_FOUND', 'Không tìm thấy bài tập.');
       }
+      assertProblemAccess(problem, user);
 
       const { code, files } = request.body;
       const now = new Date();

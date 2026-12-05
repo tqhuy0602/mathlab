@@ -77,6 +77,7 @@ describe('Problems, hints, solution visibility & drafts', () => {
     expect(detail.solutionSeen).toBe(false);
     expect(detail.solutionMd).toBeUndefined();
     expect(detail.functionFiles).toEqual(['ucln.m']);
+    expect(detail.starterFiles).toEqual({ 'ucln.m': 'function d = ucln(a, b)\nd = 0;\nend\n' });
     expect(detail.prevSlug).toBe('tong-chan');
     expect(detail.nextSlug).toBe('nhap-n');
     expect(detail.hints).toHaveLength(3);

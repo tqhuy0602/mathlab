@@ -1,7 +1,8 @@
 import { buildApp } from './app.js';
+import { seedDefaultUsers } from './db/seed.js';
 
 async function main(): Promise<void> {
-  const port = Number(process.env.API_PORT ?? 3001);
+  const port = Number(process.env.PORT ?? process.env.API_PORT ?? 3001);
   const host = process.env.API_HOST ?? '0.0.0.0';
   const dbDir = process.env.PGLITE_DIR ?? './data/pg';
 
@@ -9,6 +10,13 @@ async function main(): Promise<void> {
     dbDir,
     logger: true,
   });
+
+  if (process.env.SEED_DEMO_USERS === 'true' || process.env.ADMIN_PASSWORD) {
+    const { created } = await seedDefaultUsers(app.db);
+    if (created.length > 0) {
+      app.log.info({ created }, 'Đã tạo tài khoản mặc định cho bản triển khai');
+    }
+  }
 
   const shutdown = async () => {
     await app.close();

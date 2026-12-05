@@ -4,22 +4,38 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import {
+  AdminPasswordResetRequest,
+  AdminPremiumRequest,
+  AdminRegistrationRequest,
   AdminUser,
   CreateUserRequest,
   CreateUserResponse,
   ImportPreviewRow,
+  PlanTier,
+  RejectRequestBody,
+  RequestReviewStatus,
   Role,
   type Role as RoleType,
 } from '@mlab/schemas';
 import type { Database } from '../db/index.js';
-import { adminAuditLog, users, type UserRow } from '../db/schema.js';
+import {
+  adminAuditLog,
+  passwordResetRequests,
+  premiumRequests,
+  registrationRequests,
+  users,
+  type UserRow,
+} from '../db/schema.js';
 import { AppError } from '../errors.js';
 import { generateTempPassword, hashPassword } from '../auth/password.js';
+import { clearIssuedPasswords } from '../auth/issued-password.js';
+import { addOneMonth, expireDuePremiumUsers } from '../auth/premium.js';
 import { TEMP_PASSWORD_TTL_MS, revokeAllUserSessions } from '../auth/session.js';
 import {
   assertPasswordChanged,
   assertRole,
   authenticateRequest,
+  isPremiumActive,
 } from '../auth/middleware.js';
 
 const USERNAME_RE = /^[a-zA-Z0-9._-]+$/;
@@ -37,6 +53,8 @@ const PatchAdminUserRequest = z.object({
   role: Role.optional(),
   status: z.enum(['active', 'locked']).optional(),
   expiresAt: z.string().datetime().nullable().optional(),
+  plan: PlanTier.optional(),
+  premiumUntil: z.string().datetime().nullable().optional(),
 });
 
 const CsvBodySchema = z.union([z.string(), z.object({ csv: z.string() })]);
@@ -60,6 +78,7 @@ const AuditLogEntry = z.object({
 });
 
 function toAdminUser(u: UserRow): z.infer<typeof AdminUser> {
+  const activePremium = isPremiumActive(u);
   return {
     id: u.id,
     username: u.username,
@@ -70,11 +89,13 @@ function toAdminUser(u: UserRow): z.infer<typeof AdminUser> {
     lastLoginAt: u.lastLoginAt ? u.lastLoginAt.toISOString() : null,
     expiresAt: u.expiresAt ? u.expiresAt.toISOString() : null,
     mustChangePassword: u.mustChangePassword,
+    plan: activePremium ? 'premium' : 'free',
+    premiumUntil: activePremium && u.premiumUntil ? u.premiumUntil.toISOString() : null,
   };
 }
 
 async function writeAuditLog(
-  db: Database,
+  db: Pick<Database, 'insert'>,
   entry: {
     actorId: string;
     action: string;
@@ -252,6 +273,7 @@ export async function registerAdminRoutes(
       assertPasswordChanged(request);
       assertRole(request, ['admin']);
 
+      await expireDuePremiumUsers(db);
       const rows = await db.select().from(users).orderBy(desc(users.createdAt));
       const { q, cohort, role, status } = request.query;
 
@@ -515,6 +537,21 @@ export async function registerAdminRoutes(
         patch.expiresAt = request.body.expiresAt ? new Date(request.body.expiresAt) : null;
         changes.expiresAt = request.body.expiresAt;
       }
+      if (request.body.plan !== undefined) {
+        patch.plan = request.body.plan;
+        changes.plan = { from: target.plan, to: request.body.plan };
+        if (request.body.plan === 'free') {
+          patch.premiumUntil = null;
+          patch.premiumCycle = null;
+        } else if (request.body.premiumUntil === undefined && !isPremiumActive(target)) {
+          patch.premiumUntil = addOneMonth(new Date());
+          patch.premiumCycle = 'monthly';
+        }
+      }
+      if (request.body.premiumUntil !== undefined) {
+        patch.premiumUntil = request.body.premiumUntil ? new Date(request.body.premiumUntil) : null;
+        changes.premiumUntil = request.body.premiumUntil;
+      }
 
       let updated = target;
       if (Object.keys(patch).length > 0) {
@@ -536,7 +573,9 @@ export async function registerAdminRoutes(
               ? 'unlock_user'
               : patch.role
                 ? 'role_change'
-                : 'update_user';
+                : patch.plan
+                  ? 'plan_change'
+                  : 'update_user';
 
         await writeAuditLog(db, {
           actorId: actor.id,
@@ -563,53 +602,58 @@ export async function registerAdminRoutes(
       assertPasswordChanged(request);
       assertRole(request, ['admin', 'ta']);
 
-      const [target] = await db
-        .select()
-        .from(users)
-        .where(eq(users.id, request.params.id))
-        .limit(1);
-
-      if (!target || target.status === 'deleted') {
-        throw new AppError(404, 'USER_NOT_FOUND', 'Không tìm thấy tài khoản.');
-      }
-
-      if (actor.role === 'ta' && target.role !== 'student') {
-        throw new AppError(
-          403,
-          'FORBIDDEN',
-          'Trợ giảng chỉ được cấp lại mật khẩu cho sinh viên.',
-        );
-      }
-
       const tempPassword = generateTempPassword(10);
       const passwordHash = await hashPassword(tempPassword);
-      const now = new Date();
 
-      const [updated] = await db
-        .update(users)
-        .set({
-          passwordHash,
-          mustChangePassword: true,
-          tempPasswordExpiresAt: new Date(now.getTime() + TEMP_PASSWORD_TTL_MS),
-          failedLogins: 0,
-          lockedUntil: null,
-        })
-        .where(eq(users.id, target.id))
-        .returning();
+      return db.transaction(async (tx) => {
+        const [target] = await tx
+          .select()
+          .from(users)
+          .where(eq(users.id, request.params.id))
+          .limit(1)
+          .for('update');
 
-      await revokeAllUserSessions(db, target.id);
+        if (!target || target.status === 'deleted') {
+          throw new AppError(404, 'USER_NOT_FOUND', 'Không tìm thấy tài khoản.');
+        }
 
-      await writeAuditLog(db, {
-        actorId: actor.id,
-        action: 'reset_password',
-        targetUserId: target.id,
-        meta: { username: target.username },
+        if (actor.role === 'ta' && target.role !== 'student') {
+          throw new AppError(
+            403,
+            'FORBIDDEN',
+            'Trợ giảng chỉ được cấp lại mật khẩu cho sinh viên.',
+          );
+        }
+
+        const now = new Date();
+
+        const [updated] = await tx
+          .update(users)
+          .set({
+            passwordHash,
+            mustChangePassword: true,
+            tempPasswordExpiresAt: new Date(now.getTime() + TEMP_PASSWORD_TTL_MS),
+            failedLogins: 0,
+            lockedUntil: null,
+          })
+          .where(eq(users.id, target.id))
+          .returning();
+
+        await revokeAllUserSessions(tx, target.id);
+        await clearIssuedPasswords(tx, target.id);
+
+        await writeAuditLog(tx, {
+          actorId: actor.id,
+          action: 'reset_password',
+          targetUserId: target.id,
+          meta: { username: target.username },
+        });
+
+        return {
+          user: toAdminUser(updated ?? target),
+          tempPassword,
+        };
       });
-
-      return {
-        user: toAdminUser(updated ?? target),
-        tempPassword,
-      };
     },
   );
 
@@ -755,6 +799,733 @@ export async function registerAdminRoutes(
         meta: row.meta,
         createdAt: row.createdAt.toISOString(),
       }));
+    },
+  );
+
+  // ---------- Duyệt yêu cầu đăng ký (xác nhận chuyển tiền -> cấp mật khẩu) ----------
+  const RequestListQuery = z.object({
+    status: RequestReviewStatus.optional(),
+  });
+
+  r.get(
+    '/api/admin/registrations',
+    {
+      schema: {
+        querystring: RequestListQuery,
+        response: { 200: z.array(AdminRegistrationRequest) },
+      },
+    },
+    async (request, reply) => {
+      await authenticateRequest(db, request, reply);
+      assertPasswordChanged(request);
+      assertRole(request, ['admin']);
+
+      const rows = await db
+        .select()
+        .from(registrationRequests)
+        .orderBy(desc(registrationRequests.createdAt));
+
+      const filtered = request.query.status
+        ? rows.filter((row) => row.status === request.query.status)
+        : rows;
+
+      // Ưu tiên pending lên đầu
+      filtered.sort((a, b) => {
+        if (a.status === 'pending' && b.status !== 'pending') return -1;
+        if (a.status !== 'pending' && b.status === 'pending') return 1;
+        return b.createdAt.getTime() - a.createdAt.getTime();
+      });
+
+      const reviewerIds = Array.from(
+        new Set(filtered.map((row) => row.reviewedBy).filter((id): id is string => Boolean(id))),
+      );
+      const reviewerMap = new Map<string, string>();
+      if (reviewerIds.length > 0) {
+        const reviewerRows = await db
+          .select({ id: users.id, username: users.username })
+          .from(users)
+          .where(inArray(users.id, reviewerIds));
+        for (const u of reviewerRows) {
+          reviewerMap.set(u.id, u.username);
+        }
+      }
+
+      return filtered.map((row) => ({
+        id: row.id,
+        referenceCode: row.referenceCode,
+        username: row.username,
+        fullName: row.fullName,
+        school: row.school,
+        transferNote: row.transferNote,
+        status: row.status,
+        paymentConfirmedAt: row.paymentConfirmedAt.toISOString(),
+        createdAt: row.createdAt.toISOString(),
+        reviewedAt: row.reviewedAt ? row.reviewedAt.toISOString() : null,
+        reviewedByUsername: row.reviewedBy ? (reviewerMap.get(row.reviewedBy) ?? null) : null,
+        rejectReason: row.rejectReason,
+        createdUserId: row.createdUserId,
+      }));
+    },
+  );
+
+  r.post(
+    '/api/admin/registrations/:id/approve',
+    {
+      schema: {
+        params: z.object({ id: z.string().min(1) }),
+        response: { 200: CreateUserResponse },
+      },
+    },
+    async (request, reply) => {
+      const { user: actor } = await authenticateRequest(db, request, reply);
+      assertPasswordChanged(request);
+      assertRole(request, ['admin']);
+
+      const tempPassword = generateTempPassword(10);
+      const passwordHash = await hashPassword(tempPassword);
+
+      return db.transaction(async (tx) => {
+        const [reqRow] = await tx
+          .select()
+          .from(registrationRequests)
+          .where(eq(registrationRequests.id, request.params.id))
+          .limit(1)
+          .for('update');
+
+        if (!reqRow) {
+          throw new AppError(404, 'REQUEST_NOT_FOUND', 'Không tìm thấy yêu cầu đăng ký.');
+        }
+
+        if (reqRow.status !== 'pending') {
+          throw new AppError(
+            409,
+            'REQUEST_ALREADY_PROCESSED',
+            'Yêu cầu đăng ký này đã được xử lý trước đó.',
+          );
+        }
+
+        const existing = await tx
+          .select({ id: users.id })
+          .from(users)
+          .where(eq(users.username, reqRow.username))
+          .limit(1);
+
+        if (existing.length > 0) {
+          throw new AppError(
+            409,
+            'USERNAME_EXISTS',
+            'Tên đăng nhập này đã được tạo trong hệ thống.',
+          );
+        }
+
+        const now = new Date();
+        const userId = crypto.randomUUID();
+
+        const [inserted] = await tx
+          .insert(users)
+          .values({
+            id: userId,
+            username: reqRow.username,
+            displayName: reqRow.fullName,
+            cohort: reqRow.school,
+            role: 'student',
+            passwordHash,
+            mustChangePassword: true,
+            tempPasswordExpiresAt: new Date(now.getTime() + TEMP_PASSWORD_TTL_MS),
+            status: 'active',
+            expiresAt: null,
+            failedLogins: 0,
+            lockedUntil: null,
+            createdBy: actor.id,
+            lastLoginAt: null,
+            examDate: null,
+            plan: 'free',
+            premiumUntil: null,
+            premiumCycle: null,
+            deletedAt: null,
+            createdAt: now,
+          })
+          .returning();
+
+        if (!inserted) {
+          throw new AppError(500, 'INTERNAL_ERROR', 'Không thể tạo tài khoản từ yêu cầu đăng ký.');
+        }
+
+        await tx
+          .update(registrationRequests)
+          .set({
+            status: 'approved',
+            issuedPassword: tempPassword,
+            passwordClaimed: false,
+            createdUserId: inserted.id,
+            reviewedBy: actor.id,
+            reviewedAt: now,
+            rejectReason: null,
+          })
+          .where(eq(registrationRequests.id, reqRow.id));
+
+        await writeAuditLog(tx, {
+          actorId: actor.id,
+          action: 'approve_registration',
+          targetUserId: inserted.id,
+          meta: {
+            referenceCode: reqRow.referenceCode,
+            username: reqRow.username,
+            school: reqRow.school,
+          },
+        });
+
+        return {
+          user: toAdminUser(inserted),
+          tempPassword,
+        };
+      });
+    },
+  );
+
+  r.post(
+    '/api/admin/registrations/:id/reject',
+    {
+      schema: {
+        params: z.object({ id: z.string().min(1) }),
+        body: RejectRequestBody.optional(),
+        response: { 200: z.object({ ok: z.literal(true) }) },
+      },
+    },
+    async (request, reply) => {
+      const { user: actor } = await authenticateRequest(db, request, reply);
+      assertPasswordChanged(request);
+      assertRole(request, ['admin']);
+
+      return db.transaction(async (tx) => {
+        const [reqRow] = await tx
+          .select()
+          .from(registrationRequests)
+          .where(eq(registrationRequests.id, request.params.id))
+          .limit(1)
+          .for('update');
+
+        if (!reqRow) {
+          throw new AppError(404, 'REQUEST_NOT_FOUND', 'Không tìm thấy yêu cầu đăng ký.');
+        }
+
+        if (reqRow.status !== 'pending') {
+          throw new AppError(
+            409,
+            'REQUEST_ALREADY_PROCESSED',
+            'Yêu cầu đăng ký này đã được xử lý trước đó.',
+          );
+        }
+
+        const reason =
+          request.body?.reason?.trim() || 'Chưa xác nhận được giao dịch chuyển khoản.';
+        const now = new Date();
+
+        await tx
+          .update(registrationRequests)
+          .set({
+            status: 'rejected',
+            reviewedBy: actor.id,
+            reviewedAt: now,
+            rejectReason: reason,
+          })
+          .where(eq(registrationRequests.id, reqRow.id));
+
+        await writeAuditLog(tx, {
+          actorId: actor.id,
+          action: 'reject_registration',
+          meta: {
+            referenceCode: reqRow.referenceCode,
+            username: reqRow.username,
+            reason,
+          },
+        });
+
+        return { ok: true as const };
+      });
+    },
+  );
+
+  // ---------- Duyệt yêu cầu quên mật khẩu ----------
+  r.get(
+    '/api/admin/password-resets',
+    {
+      schema: {
+        querystring: RequestListQuery,
+        response: { 200: z.array(AdminPasswordResetRequest) },
+      },
+    },
+    async (request, reply) => {
+      await authenticateRequest(db, request, reply);
+      assertPasswordChanged(request);
+      assertRole(request, ['admin']);
+
+      const rows = await db
+        .select()
+        .from(passwordResetRequests)
+        .orderBy(desc(passwordResetRequests.createdAt));
+
+      const filtered = request.query.status
+        ? rows.filter((row) => row.status === request.query.status)
+        : rows;
+
+      filtered.sort((a, b) => {
+        if (a.status === 'pending' && b.status !== 'pending') return -1;
+        if (a.status !== 'pending' && b.status === 'pending') return 1;
+        return b.createdAt.getTime() - a.createdAt.getTime();
+      });
+
+      const userIds = new Set<string>();
+      for (const row of filtered) {
+        userIds.add(row.userId);
+        if (row.reviewedBy) userIds.add(row.reviewedBy);
+      }
+
+      const userMap = new Map<
+        string,
+        { username: string; displayName: string | null; cohort: string | null }
+      >();
+      if (userIds.size > 0) {
+        const userRows = await db
+          .select({
+            id: users.id,
+            username: users.username,
+            displayName: users.displayName,
+            cohort: users.cohort,
+          })
+          .from(users)
+          .where(inArray(users.id, Array.from(userIds)));
+        for (const u of userRows) {
+          userMap.set(u.id, {
+            username: u.username,
+            displayName: u.displayName,
+            cohort: u.cohort,
+          });
+        }
+      }
+
+      return filtered.map((row) => {
+        const target = userMap.get(row.userId);
+        const reviewer = row.reviewedBy ? userMap.get(row.reviewedBy) : undefined;
+        return {
+          id: row.id,
+          referenceCode: row.referenceCode,
+          userId: row.userId,
+          username: row.username,
+          userDisplayName: target?.displayName ?? null,
+          userCohort: target?.cohort ?? null,
+          fullName: row.fullName,
+          note: row.note,
+          status: row.status,
+          createdAt: row.createdAt.toISOString(),
+          reviewedAt: row.reviewedAt ? row.reviewedAt.toISOString() : null,
+          reviewedByUsername: reviewer?.username ?? null,
+          rejectReason: row.rejectReason,
+        };
+      });
+    },
+  );
+
+  r.post(
+    '/api/admin/password-resets/:id/approve',
+    {
+      schema: {
+        params: z.object({ id: z.string().min(1) }),
+        response: { 200: CreateUserResponse },
+      },
+    },
+    async (request, reply) => {
+      const { user: actor } = await authenticateRequest(db, request, reply);
+      assertPasswordChanged(request);
+      assertRole(request, ['admin']);
+
+      const tempPassword = generateTempPassword(10);
+      const passwordHash = await hashPassword(tempPassword);
+
+      return db.transaction(async (tx) => {
+        const [reqRow] = await tx
+          .select()
+          .from(passwordResetRequests)
+          .where(eq(passwordResetRequests.id, request.params.id))
+          .limit(1)
+          .for('update');
+
+        if (!reqRow) {
+          throw new AppError(404, 'REQUEST_NOT_FOUND', 'Không tìm thấy yêu cầu cấp lại mật khẩu.');
+        }
+
+        if (reqRow.status !== 'pending') {
+          throw new AppError(
+            409,
+            'REQUEST_ALREADY_PROCESSED',
+            'Yêu cầu cấp lại mật khẩu này đã được xử lý trước đó.',
+          );
+        }
+
+        const [target] = await tx
+          .select()
+          .from(users)
+          .where(eq(users.id, reqRow.userId))
+          .limit(1);
+
+        if (!target || target.status === 'deleted') {
+          throw new AppError(404, 'USER_NOT_FOUND', 'Không tìm thấy tài khoản.');
+        }
+
+        const now = new Date();
+
+        const [updated] = await tx
+          .update(users)
+          .set({
+            passwordHash,
+            mustChangePassword: true,
+            tempPasswordExpiresAt: new Date(now.getTime() + TEMP_PASSWORD_TTL_MS),
+            failedLogins: 0,
+            lockedUntil: null,
+          })
+          .where(eq(users.id, target.id))
+          .returning();
+
+        await revokeAllUserSessions(tx, target.id);
+        await clearIssuedPasswords(tx, target.id);
+
+        await tx
+          .update(passwordResetRequests)
+          .set({
+            status: 'approved',
+            issuedPassword: tempPassword,
+            passwordClaimed: false,
+            reviewedBy: actor.id,
+            reviewedAt: now,
+            rejectReason: null,
+          })
+          .where(eq(passwordResetRequests.id, reqRow.id));
+
+        await writeAuditLog(tx, {
+          actorId: actor.id,
+          action: 'approve_password_reset',
+          targetUserId: target.id,
+          meta: {
+            referenceCode: reqRow.referenceCode,
+            username: target.username,
+          },
+        });
+
+        return {
+          user: toAdminUser(updated ?? target),
+          tempPassword,
+        };
+      });
+    },
+  );
+
+  r.post(
+    '/api/admin/password-resets/:id/reject',
+    {
+      schema: {
+        params: z.object({ id: z.string().min(1) }),
+        body: RejectRequestBody.optional(),
+        response: { 200: z.object({ ok: z.literal(true) }) },
+      },
+    },
+    async (request, reply) => {
+      const { user: actor } = await authenticateRequest(db, request, reply);
+      assertPasswordChanged(request);
+      assertRole(request, ['admin']);
+
+      return db.transaction(async (tx) => {
+        const [reqRow] = await tx
+          .select()
+          .from(passwordResetRequests)
+          .where(eq(passwordResetRequests.id, request.params.id))
+          .limit(1)
+          .for('update');
+
+        if (!reqRow) {
+          throw new AppError(404, 'REQUEST_NOT_FOUND', 'Không tìm thấy yêu cầu cấp lại mật khẩu.');
+        }
+
+        if (reqRow.status !== 'pending') {
+          throw new AppError(
+            409,
+            'REQUEST_ALREADY_PROCESSED',
+            'Yêu cầu cấp lại mật khẩu này đã được xử lý trước đó.',
+          );
+        }
+
+        const reason =
+          request.body?.reason?.trim() || 'Không thể xác minh thông tin tài khoản.';
+        const now = new Date();
+
+        await tx
+          .update(passwordResetRequests)
+          .set({
+            status: 'rejected',
+            reviewedBy: actor.id,
+            reviewedAt: now,
+            rejectReason: reason,
+          })
+          .where(eq(passwordResetRequests.id, reqRow.id));
+
+        await writeAuditLog(tx, {
+          actorId: actor.id,
+          action: 'reject_password_reset',
+          targetUserId: reqRow.userId,
+          meta: {
+            referenceCode: reqRow.referenceCode,
+            username: reqRow.username,
+            reason,
+          },
+        });
+
+        return { ok: true as const };
+      });
+    },
+  );
+
+  // ---------- Duyệt yêu cầu mua gói Premium 1 tháng (50.000đ) ----------
+  r.get(
+    '/api/admin/premium-requests',
+    {
+      schema: {
+        querystring: RequestListQuery,
+        response: { 200: z.array(AdminPremiumRequest) },
+      },
+    },
+    async (request, reply) => {
+      await authenticateRequest(db, request, reply);
+      assertPasswordChanged(request);
+      assertRole(request, ['admin']);
+
+      const rows = await db
+        .select()
+        .from(premiumRequests)
+        .orderBy(desc(premiumRequests.createdAt));
+
+      const filtered = request.query.status
+        ? rows.filter((row) => row.status === request.query.status)
+        : rows;
+
+      filtered.sort((a, b) => {
+        if (a.status === 'pending' && b.status !== 'pending') return -1;
+        if (a.status !== 'pending' && b.status === 'pending') return 1;
+        return b.createdAt.getTime() - a.createdAt.getTime();
+      });
+
+      const userIds = new Set<string>();
+      for (const row of filtered) {
+        userIds.add(row.userId);
+        if (row.reviewedBy) userIds.add(row.reviewedBy);
+      }
+
+      const userMap = new Map<
+        string,
+        { username: string; displayName: string | null; cohort: string | null }
+      >();
+      if (userIds.size > 0) {
+        const userRows = await db
+          .select({
+            id: users.id,
+            username: users.username,
+            displayName: users.displayName,
+            cohort: users.cohort,
+          })
+          .from(users)
+          .where(inArray(users.id, Array.from(userIds)));
+        for (const u of userRows) {
+          userMap.set(u.id, {
+            username: u.username,
+            displayName: u.displayName,
+            cohort: u.cohort,
+          });
+        }
+      }
+
+      return filtered.map((row) => {
+        const target = userMap.get(row.userId);
+        const reviewer = row.reviewedBy ? userMap.get(row.reviewedBy) : undefined;
+        return {
+          id: row.id,
+          referenceCode: row.referenceCode,
+          userId: row.userId,
+          username: row.username,
+          userDisplayName: target?.displayName ?? null,
+          userCohort: target?.cohort ?? null,
+          amountVnd: row.amountVnd,
+          durationMonths: row.durationMonths,
+          transferNote: row.transferNote,
+          status: row.status,
+          paymentConfirmedAt: row.paymentConfirmedAt.toISOString(),
+          createdAt: row.createdAt.toISOString(),
+          reviewedAt: row.reviewedAt ? row.reviewedAt.toISOString() : null,
+          reviewedByUsername: reviewer?.username ?? null,
+          rejectReason: row.rejectReason,
+          activatedUntil: row.activatedUntil ? row.activatedUntil.toISOString() : null,
+        };
+      });
+    },
+  );
+
+  r.post(
+    '/api/admin/premium-requests/:id/approve',
+    {
+      schema: {
+        params: z.object({ id: z.string().min(1) }),
+        response: {
+          200: z.object({
+            user: AdminUser,
+            premiumUntil: z.string(),
+          }),
+        },
+      },
+    },
+    async (request, reply) => {
+      const { user: actor } = await authenticateRequest(db, request, reply);
+      assertPasswordChanged(request);
+      assertRole(request, ['admin']);
+
+      return db.transaction(async (tx) => {
+        const [reqRow] = await tx
+          .select()
+          .from(premiumRequests)
+          .where(eq(premiumRequests.id, request.params.id))
+          .limit(1)
+          .for('update');
+
+        if (!reqRow) {
+          throw new AppError(404, 'REQUEST_NOT_FOUND', 'Không tìm thấy yêu cầu mua Premium.');
+        }
+
+        if (reqRow.status !== 'pending') {
+          throw new AppError(
+            409,
+            'REQUEST_ALREADY_PROCESSED',
+            'Yêu cầu mua Premium này đã được xử lý trước đó.',
+          );
+        }
+
+        const [target] = await tx
+          .select()
+          .from(users)
+          .where(eq(users.id, reqRow.userId))
+          .limit(1)
+          .for('update');
+
+        if (!target || target.status === 'deleted') {
+          throw new AppError(404, 'USER_NOT_FOUND', 'Không tìm thấy tài khoản.');
+        }
+
+        const now = new Date();
+        const baseDate =
+          isPremiumActive(target) &&
+          target.premiumUntil &&
+          target.premiumUntil.getTime() > now.getTime()
+            ? target.premiumUntil
+            : now;
+        const premiumUntil = addOneMonth(baseDate);
+
+        const [updated] = await tx
+          .update(users)
+          .set({
+            plan: 'premium',
+            premiumUntil,
+            premiumCycle: 'monthly',
+          })
+          .where(eq(users.id, target.id))
+          .returning();
+
+        await tx
+          .update(premiumRequests)
+          .set({
+            status: 'approved',
+            reviewedBy: actor.id,
+            reviewedAt: now,
+            rejectReason: null,
+            activatedUntil: premiumUntil,
+          })
+          .where(eq(premiumRequests.id, reqRow.id));
+
+        await writeAuditLog(tx, {
+          actorId: actor.id,
+          action: 'approve_premium',
+          targetUserId: target.id,
+          meta: {
+            referenceCode: reqRow.referenceCode,
+            username: target.username,
+            amountVnd: reqRow.amountVnd,
+            premiumUntil: premiumUntil.toISOString(),
+          },
+        });
+
+        return {
+          user: toAdminUser(updated ?? target),
+          premiumUntil: premiumUntil.toISOString(),
+        };
+      });
+    },
+  );
+
+  r.post(
+    '/api/admin/premium-requests/:id/reject',
+    {
+      schema: {
+        params: z.object({ id: z.string().min(1) }),
+        body: RejectRequestBody.optional(),
+        response: { 200: z.object({ ok: z.literal(true) }) },
+      },
+    },
+    async (request, reply) => {
+      const { user: actor } = await authenticateRequest(db, request, reply);
+      assertPasswordChanged(request);
+      assertRole(request, ['admin']);
+
+      return db.transaction(async (tx) => {
+        const [reqRow] = await tx
+          .select()
+          .from(premiumRequests)
+          .where(eq(premiumRequests.id, request.params.id))
+          .limit(1)
+          .for('update');
+
+        if (!reqRow) {
+          throw new AppError(404, 'REQUEST_NOT_FOUND', 'Không tìm thấy yêu cầu mua Premium.');
+        }
+
+        if (reqRow.status !== 'pending') {
+          throw new AppError(
+            409,
+            'REQUEST_ALREADY_PROCESSED',
+            'Yêu cầu mua Premium này đã được xử lý trước đó.',
+          );
+        }
+
+        const reason =
+          request.body?.reason?.trim() || 'Chưa xác nhận được giao dịch chuyển khoản 50.000đ.';
+        const now = new Date();
+
+        await tx
+          .update(premiumRequests)
+          .set({
+            status: 'rejected',
+            reviewedBy: actor.id,
+            reviewedAt: now,
+            rejectReason: reason,
+          })
+          .where(eq(premiumRequests.id, reqRow.id));
+
+        await writeAuditLog(tx, {
+          actorId: actor.id,
+          action: 'reject_premium',
+          targetUserId: reqRow.userId,
+          meta: {
+            referenceCode: reqRow.referenceCode,
+            username: reqRow.username,
+            reason,
+          },
+        });
+
+        return { ok: true as const };
+      });
     },
   );
 }

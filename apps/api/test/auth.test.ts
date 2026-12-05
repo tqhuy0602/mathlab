@@ -8,7 +8,7 @@ vi.mock('../src/grading.js', () => ({
 }));
 
 import { buildApp } from '../src/app.js';
-import { sessions } from '../src/db/schema.js';
+import { sessions, users } from '../src/db/schema.js';
 import { hashSessionToken } from '../src/auth/session.js';
 import { generateTempPassword } from '../src/auth/password.js';
 import { CSRF_HEADERS, MOCK_PROBLEMS, loginAs, seedUser } from './helpers.js';
@@ -85,13 +85,13 @@ describe('Auth, sessions, CSRF & security', () => {
   it('khóa tài khoản 15 phút sau 5 lần nhập sai liên tiếp', async () => {
     await seedUser(app, { username: 'sv01', password: 'CorrectPassword1' });
 
-    for (let i = 0; i < 5; i++) {
-      const res = await app.inject({
-        method: 'POST',
-        url: '/api/auth/login',
-        headers: CSRF_HEADERS,
-        payload: { username: 'sv01', password: 'WrongPassword!' },
-      });
+    const attempts = await Promise.all(Array.from({ length: 5 }, () => app.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      headers: CSRF_HEADERS,
+      payload: { username: 'sv01', password: 'WrongPassword!' },
+    })));
+    for (const res of attempts) {
       expect(res.statusCode).toBe(401);
       expect(res.json().error.message).toBe('Tên đăng nhập hoặc mật khẩu không đúng.');
     }
@@ -122,6 +122,31 @@ describe('Auth, sessions, CSRF & security', () => {
     });
     expect(res.statusCode).toBe(403);
     expect(res.json().error.message).toBe('Tài khoản đã bị khóa. Liên hệ quản trị viên.');
+  });
+
+  it('thu hồi phiên còn mở khi mật khẩu tạm hết hạn và cho phép đăng xuất lại', async () => {
+    const userId = await seedUser(app, {
+      username: 'temporary',
+      password: 'TemporaryPassword1',
+      mustChangePassword: true,
+      tempPasswordExpiresAt: new Date(Date.now() + 60_000),
+    });
+    const { cookie } = await loginAs(app, 'temporary', 'TemporaryPassword1', true);
+    await app.db.update(users)
+      .set({ tempPasswordExpiresAt: new Date(Date.now() - 1_000) })
+      .where(eq(users.id, userId));
+
+    const me = await app.inject({ method: 'GET', url: '/api/me', headers: { cookie } });
+    expect(me.statusCode).toBe(401);
+    expect(me.headers['cache-control']).toBe('no-store');
+
+    const logout = await app.inject({
+      method: 'POST',
+      url: '/api/auth/logout',
+      headers: { ...CSRF_HEADERS, cookie },
+    });
+    expect(logout.statusCode).toBe(200);
+    expect(logout.headers['set-cookie']).toContain('mlab_sid=;');
   });
 
   it('mật khẩu tạm quá hạn 7 ngày không thể đăng nhập', async () => {

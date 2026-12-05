@@ -258,4 +258,132 @@ describe('Submissions, XP calculation & rate limiting', () => {
     expect(progRows).toHaveLength(1);
     expect(progRows[0]!.attempts).toBe(2);
   });
+
+  it('từ chối tên file phụ không hợp lệ, quá 20 file và mã nguồn quá 20.000 ký tự bằng tiếng Việt', async () => {
+    const badName = await app.inject({
+      method: 'POST',
+      url: '/api/submissions',
+      headers: { ...CSRF_HEADERS, cookie },
+      payload: { slug: 'tong-chan', code: 'S = 1;', files: { '../hack.txt': 'x = 1;' } },
+    });
+    expect(badName.statusCode).toBe(400);
+    expect(badName.json().error.code).toBe('VALIDATION_ERROR');
+
+    const tooManyFiles: Record<string, string> = {};
+    for (let i = 0; i < 21; i++) tooManyFiles[`f${i}.m`] = 'x = 1;';
+    const manyRes = await app.inject({
+      method: 'POST',
+      url: '/api/submissions',
+      headers: { ...CSRF_HEADERS, cookie },
+      payload: { slug: 'tong-chan', code: 'S = 1;', files: tooManyFiles },
+    });
+    expect(manyRes.statusCode).toBe(400);
+    expect(manyRes.json().error.message).toContain('Tối đa 20 file hàm phụ');
+
+    const tooLong = await app.inject({
+      method: 'POST',
+      url: '/api/submissions',
+      headers: { ...CSRF_HEADERS, cookie },
+      payload: { slug: 'tong-chan', code: 'a'.repeat(20001), files: {} },
+    });
+    expect(tooLong.statusCode).toBe(400);
+    expect(tooLong.json().error.message).toContain('20000 ký tự');
+    expect(tooLong.json().error.message).not.toMatch(/String must contain/);
+  });
+
+  it('ẩn system_error khỏi lịch sử bài nộp và giới hạn số bản ghi trả về bằng limit', async () => {
+    mockGrade.mockReturnValueOnce({
+      verdict: 'system_error',
+      score: 0,
+      maxScore: 10,
+      checks: [],
+      message: 'Lỗi hệ thống',
+      errorTags: [],
+      output: '',
+      engineVersion: 'test',
+      durationMs: 5,
+    });
+    await app.inject({
+      method: 'POST',
+      url: '/api/submissions',
+      headers: { ...CSRF_HEADERS, cookie },
+      payload: { slug: 'tong-chan', code: 'S = 1;', files: {} },
+    });
+
+    mockGrade.mockReturnValue(makePartialGradeResult(5));
+    await app.inject({
+      method: 'POST',
+      url: '/api/submissions',
+      headers: { ...CSRF_HEADERS, cookie },
+      payload: { slug: 'tong-chan', code: 'S = 2;', files: {} },
+    });
+    await app.inject({
+      method: 'POST',
+      url: '/api/submissions',
+      headers: { ...CSRF_HEADERS, cookie },
+      payload: { slug: 'tong-chan', code: 'S = 3;', files: {} },
+    });
+
+    const historyAll = (
+      await app.inject({
+        method: 'GET',
+        url: '/api/problems/tong-chan/submissions',
+        headers: { cookie },
+      })
+    ).json();
+    expect(historyAll).toHaveLength(2);
+    expect(historyAll.every((s: { verdict: string }) => s.verdict !== 'system_error')).toBe(true);
+
+    const historyLimited = (
+      await app.inject({
+        method: 'GET',
+        url: '/api/problems/tong-chan/submissions?limit=1',
+        headers: { cookie },
+      })
+    ).json();
+    expect(historyLimited).toHaveLength(1);
+  });
+
+  it('chặn tài khoản miễn phí truy cập lịch sử bài nộp của bài Premium và không tốn rate limit cho 404', async () => {
+    const premApp = await buildApp({
+      problems: [
+        ...MOCK_PROBLEMS,
+        { ...MOCK_PROBLEMS[0]!, slug: 'bai-pro', number: 99, premium: true },
+      ],
+    });
+    try {
+      await seedUser(premApp, { username: 'free01', password: 'Password123' });
+      const freeCookie = (await loginAs(premApp, 'free01', 'Password123')).cookie;
+
+      const histRes = await premApp.inject({
+        method: 'GET',
+        url: '/api/problems/bai-pro/submissions',
+        headers: { cookie: freeCookie },
+      });
+      expect(histRes.statusCode).toBe(403);
+      expect(histRes.json().error.code).toBe('PREMIUM_REQUIRED');
+
+      // 11 lần gọi slug không tồn tại không làm cạn rate limit nộp bài thật
+      for (let i = 0; i < 11; i++) {
+        const nf = await premApp.inject({
+          method: 'POST',
+          url: '/api/submissions',
+          headers: { ...CSRF_HEADERS, cookie: freeCookie },
+          payload: { slug: 'khong-ton-tai', code: 'x = 1;', files: {} },
+        });
+        expect(nf.statusCode).toBe(404);
+      }
+
+      mockGrade.mockReturnValue(makeAcceptedGradeResult());
+      const valid = await premApp.inject({
+        method: 'POST',
+        url: '/api/submissions',
+        headers: { ...CSRF_HEADERS, cookie: freeCookie },
+        payload: { slug: 'tong-chan', code: 'S = 2450;', files: {} },
+      });
+      expect(valid.statusCode).toBe(201);
+    } finally {
+      await premApp.close();
+    }
+  });
 });
