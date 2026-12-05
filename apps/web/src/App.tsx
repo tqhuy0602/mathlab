@@ -4,13 +4,27 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import * as Tooltip from '@radix-ui/react-tooltip';
 import { useThemeStore } from './stores/themeStore';
 import { ToastProvider } from './components/ToastProvider';
+import { ME_QUERY_KEY } from './hooks/useAuth';
+import { sessionEvents } from './lib/api';
 import { AuthGuard } from './components/AuthGuard';
 import { RouteFallback } from './ui/RouteFallback';
 import { LoginPage } from './pages/LoginPage';
 import { FirstLoginPage } from './pages/FirstLoginPage';
 import { ProblemsPage } from './pages/ProblemsPage';
-import { ExamPlaceholderPage } from './pages/ExamPlaceholderPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { PremiumPage } from './pages/PremiumPage';
+
+const AnalyticsPage = lazy(() =>
+  import('./pages/AnalyticsPage').then((m) => ({
+    default: m.AnalyticsPage,
+  })),
+);
+
+const ExamPage = lazy(() =>
+  import('./pages/ExamPage').then((m) => ({
+    default: m.ExamPage,
+  })),
+);
 
 const ProblemWorkspacePage = lazy(() =>
   import('./pages/ProblemWorkspacePage').then((m) => ({
@@ -47,6 +61,10 @@ const queryClient = new QueryClient({
       retry: 1,
     },
   },
+});
+
+sessionEvents.addEventListener('session-changed', () => {
+  void queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY });
 });
 
 function ThemeSync() {
@@ -100,10 +118,30 @@ export function App() {
                   }
                 />
                 <Route
-                  path="/exam"
+                  path="/exam/:examId?"
                   element={
                     <AuthGuard>
-                      <ExamPlaceholderPage />
+                      <Suspense fallback={<RouteFallback />}>
+                        <ExamPage />
+                      </Suspense>
+                    </AuthGuard>
+                  }
+                />
+                <Route
+                  path="/analytics"
+                  element={
+                    <AuthGuard>
+                      <Suspense fallback={<RouteFallback />}>
+                        <AnalyticsPage />
+                      </Suspense>
+                    </AuthGuard>
+                  }
+                />
+                <Route
+                  path="/premium"
+                  element={
+                    <AuthGuard>
+                      <PremiumPage />
                     </AuthGuard>
                   }
                 />

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 240" preserveAspectRatio="none">
+  <path d="M0 75C180 180 350 82 550 145S870 205 1100 105 1420 78 1600 40V240H0Z" fill="#8ecfff" opacity=".15"/>
+  <path d="M0 110C210 30 380 205 650 158S1000 65 1240 130 1440 150 1600 75V240H0Z" fill="#b8e5ff" opacity=".12"/>
+  <path d="M0 92C210 170 390 120 620 150S1080 205 1320 95 1500 50 1600 60M0 99C210 177 390 127 620 157S1080 212 1320 102 1500 57 1600 67M0 106C210 184 390 134 620 164S1080 219 1320 109 1500 64 1600 74" fill="none" stroke="#a8deff" stroke-width=".8" opacity=".25"/>
+</svg>

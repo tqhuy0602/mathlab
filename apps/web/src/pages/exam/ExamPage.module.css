@@ -1,0 +1,459 @@
+.submittedAnswer summary {
+  color: var(--link);
+  cursor: pointer;
+}
+
+.submittedAnswer pre {
+  padding: var(--space-3);
+  overflow: auto;
+  max-height: 20rem;
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+}
+
+/* Active Exam Room */
+main.roomShell {
+  max-width: 1380px;
+  padding-top: var(--space-3);
+}
+
+.roomBar {
+  position: sticky;
+  top: var(--navbar-height);
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-1);
+  box-shadow: var(--shadow-1);
+}
+
+.roomBarLeft,
+.roomBarRight {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.roomTitle {
+  font-size: var(--text-small-size);
+}
+
+.questionNav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.qPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--text-1);
+  font-size: var(--text-micro-size);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.qPill:hover {
+  border-color: var(--link);
+}
+
+.qPillDone {
+  border-color: color-mix(in srgb, var(--ok) 45%, var(--border));
+  background: color-mix(in srgb, var(--ok) 10%, var(--surface-2));
+}
+
+.qPillActive {
+  border-color: var(--link);
+  background: var(--link);
+  color: #fff;
+}
+
+.qWeight {
+  opacity: 0.8;
+  font-weight: 500;
+}
+
+.timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--text-1);
+  font-weight: 700;
+  font-size: var(--text-small-size);
+}
+
+.timerWarn {
+  background: color-mix(in srgb, var(--warn) 18%, transparent);
+  color: var(--warn);
+}
+
+.timerUrgent {
+  background: color-mix(in srgb, var(--bad) 18%, transparent);
+  color: var(--bad);
+}
+
+.roomGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.statementCard {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border-radius: 16px;
+  max-height: calc(100dvh - 170px);
+  overflow-y: auto;
+}
+
+.qHeader h2 {
+  margin: var(--space-2) 0 0;
+  font-size: 20px;
+}
+
+.qMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.weightLabel {
+  color: var(--text-2);
+  font-size: var(--text-micro-size);
+}
+
+.qBody {
+  display: grid;
+  gap: var(--space-4);
+  font-size: var(--text-small-size);
+  line-height: 1.6;
+}
+
+.expectedBox,
+.rubricBox {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+}
+
+.expectedBox h3,
+.rubricBox h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-small-size);
+}
+
+.rubricBox ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.rubricBox li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--text-micro-size);
+}
+
+.editorColumn {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.editorCard {
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+.editorToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.fileTabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.fileTab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+  font: 500 var(--text-micro-size)/1 var(--font-mono);
+  cursor: pointer;
+}
+
+.fileTabActive {
+  border-color: var(--border);
+  background: var(--surface-1);
+  color: var(--text-1);
+  font-weight: 600;
+}
+
+.editorActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.saveStatus {
+  color: var(--text-2);
+  font-size: var(--text-micro-size);
+}
+
+.editorWrap {
+  height: 360px;
+}
+
+.outputCard {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: 16px;
+}
+
+.outputHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: var(--text-micro-size);
+  color: var(--text-2);
+}
+
+.outputHeader strong {
+  color: var(--text-1);
+}
+
+.outputPlaceholder {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-small-size);
+}
+
+.outputBody {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.errorBox {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--bad) 12%, transparent);
+  color: var(--bad);
+  font-size: var(--text-small-size);
+}
+
+.consolePre {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--code-bg, var(--surface-2));
+  font-family: var(--font-mono);
+  font-size: 13px;
+  overflow-x: auto;
+  max-height: 200px;
+}
+
+.figureGrid {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* Results View */
+.resultTop {
+  margin-bottom: var(--space-3);
+}
+
+.scoreHero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  margin-bottom: var(--space-6);
+  padding: var(--space-6);
+  border-radius: 20px;
+}
+
+.scoreLeft {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.scoreLeft h1 {
+  margin: 0;
+  font-size: clamp(22px, 2.6vw, 28px);
+}
+
+.scoreLeft p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-small-size);
+}
+
+.resultActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+}
+
+.scoreBox {
+  display: grid;
+  place-items: center;
+  min-width: 150px;
+  padding: var(--space-4) var(--space-5);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--link) 10%, var(--surface-2));
+  border: 1px solid color-mix(in srgb, var(--link) 30%, var(--border));
+  text-align: center;
+}
+
+.scoreBig {
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--link);
+}
+
+.scoreMax {
+  margin-top: 4px;
+  color: var(--text-2);
+  font-size: var(--text-small-size);
+  font-weight: 600;
+}
+
+.resultList {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.resultCard {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border-radius: 16px;
+}
+
+.resultCardHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.resultCardHead h3 {
+  margin: var(--space-2) 0 4px;
+  font-size: 17px;
+}
+
+.resultMsg {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-small-size);
+}
+
+.resultRight {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.qScore {
+  text-align: right;
+}
+
+.qScore span {
+  display: block;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.qScore small {
+  color: var(--text-2);
+  font-size: var(--text-micro-size);
+}
+
+.checkList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-2);
+  border-top: 1px solid var(--border-subtle);
+  padding-top: var(--space-3);
+}
+
+.checkList li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-2);
+  font-size: var(--text-small-size);
+}
+
+.checkList li p {
+  margin: 2px 0 0;
+  color: var(--text-2);
+  font-size: var(--text-micro-size);
+}
+
+.checkPass svg {
+  color: var(--ok);
+  margin-top: 2px;
+}
+
+.checkFail svg {
+  color: var(--bad);
+  margin-top: 2px;
+}
+
+@media (max-width: 960px) {
+  .roomGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .statementCard {
+    max-height: none;
+  }
+}
