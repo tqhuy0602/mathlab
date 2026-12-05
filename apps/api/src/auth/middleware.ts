@@ -4,6 +4,7 @@ import type { Database } from '../db/index.js';
 import type { SessionRow, UserRow } from '../db/schema.js';
 import { AppError } from '../errors.js';
 import { SESSION_COOKIE_NAME, clearSessionCookie, lookupSession } from './session.js';
+import { syncUserPremiumExpiry } from './premium.js';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -38,9 +39,11 @@ export async function authenticateRequest(
     throw new AppError(401, 'UNAUTHORIZED', 'Phiên đăng nhập đã hết hạn hoặc không hợp lệ.');
   }
 
-  request.authUser = found.user;
+  const syncedUser = await syncUserPremiumExpiry(db, found.user);
+
+  request.authUser = syncedUser;
   request.authSession = found.session;
-  return found;
+  return { user: syncedUser, session: found.session };
 }
 
 export function assertPasswordChanged(request: FastifyRequest): void {
@@ -57,5 +60,22 @@ export function assertRole(request: FastifyRequest, allowed: Role[]): void {
   const user = request.authUser;
   if (!user || !allowed.includes(user.role)) {
     throw new AppError(403, 'FORBIDDEN', 'Bạn không có quyền thực hiện thao tác này.');
+  }
+}
+
+export function isPremiumActive(user: Pick<UserRow, 'plan' | 'premiumUntil'>): boolean {
+  if (user.plan !== 'premium') return false;
+  if (user.premiumUntil && user.premiumUntil.getTime() <= Date.now()) return false;
+  return true;
+}
+
+export function assertPremium(request: FastifyRequest): void {
+  const user = request.authUser;
+  if (!user || !isPremiumActive(user)) {
+    throw new AppError(
+      403,
+      'PREMIUM_REQUIRED',
+      'Tính năng này dành riêng cho tài khoản MATLAB Lab Premium.',
+    );
   }
 }

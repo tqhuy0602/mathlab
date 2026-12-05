@@ -2,6 +2,7 @@ import { eq, and, sql } from 'drizzle-orm';
 import { levelFromXp, type Me } from '@mlab/schemas';
 import type { Database } from '../db/index.js';
 import { submissions, xpEvents, type UserRow } from '../db/schema.js';
+import { isPremiumActive } from './middleware.js';
 
 const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
 
@@ -16,7 +17,7 @@ function addDaysToKey(dayKey: string, delta: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-async function computeStreak(db: Database, userId: string): Promise<number> {
+async function computeStreak(db: Pick<Database, 'select'>, userId: string): Promise<number> {
   const rows = await db
     .select({ createdAt: submissions.createdAt })
     .from(submissions)
@@ -41,7 +42,7 @@ async function computeStreak(db: Database, userId: string): Promise<number> {
   return streak;
 }
 
-export async function buildMe(db: Database, user: UserRow): Promise<Me> {
+export async function buildMe(db: Pick<Database, 'select'>, user: UserRow): Promise<Me> {
   const xpRows = await db
     .select({
       total: sql<number>`COALESCE(SUM(${xpEvents.amount}), 0)::int`,
@@ -52,6 +53,8 @@ export async function buildMe(db: Database, user: UserRow): Promise<Me> {
   const xp = Number(xpRows[0]?.total ?? 0);
   const { level, nextLevelXp } = levelFromXp(xp);
   const streak = await computeStreak(db, user.id);
+
+  const activePremium = isPremiumActive(user);
 
   return {
     id: user.id,
@@ -64,5 +67,9 @@ export async function buildMe(db: Database, user: UserRow): Promise<Me> {
     nextLevelXp,
     streak,
     examDate: user.examDate,
+    plan: activePremium ? 'premium' : 'free',
+    isPremium: activePremium,
+    premiumUntil: activePremium && user.premiumUntil ? user.premiumUntil.toISOString() : null,
+    premiumCycle: activePremium ? (user.premiumCycle ?? null) : null,
   };
 }

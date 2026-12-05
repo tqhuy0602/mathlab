@@ -14,7 +14,7 @@ export function hashSessionToken(token: string): string {
 }
 
 export async function createSession(
-  db: Database,
+  db: Pick<Database, 'insert'>,
   params: {
     userId: string;
     remember: boolean;
@@ -95,7 +95,12 @@ export async function lookupSession(
     return null;
   }
 
-  if (row.user.expiresAt && row.user.expiresAt <= now) {
+  if (
+    (row.user.expiresAt && row.user.expiresAt <= now) ||
+    (row.user.mustChangePassword &&
+      row.user.tempPasswordExpiresAt &&
+      row.user.tempPasswordExpiresAt <= now)
+  ) {
     await db.delete(sessions).where(eq(sessions.id, row.session.id));
     return null;
   }
@@ -108,7 +113,7 @@ export async function lookupSession(
 }
 
 export async function revokeOtherSessions(
-  db: Database,
+  db: Pick<Database, 'delete'>,
   userId: string,
   keepSessionId: string,
 ): Promise<void> {
@@ -117,7 +122,7 @@ export async function revokeOtherSessions(
     .where(and(eq(sessions.userId, userId), ne(sessions.id, keepSessionId)));
 }
 
-export async function revokeAllUserSessions(db: Database, userId: string): Promise<number> {
+export async function revokeAllUserSessions(db: Pick<Database, 'delete'>, userId: string): Promise<number> {
   const deleted = await db
     .delete(sessions)
     .where(eq(sessions.userId, userId))

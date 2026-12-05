@@ -11,7 +11,17 @@ import {
   index,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import type { GradeResult, Role, Verdict } from '@mlab/schemas';
+import type {
+  ExamAnswerDraft,
+  ExamMode,
+  ExamQuestionResult,
+  GradeResult,
+  PlanTier,
+  PremiumBillingCycle,
+  RequestReviewStatus,
+  Role,
+  Verdict,
+} from '@mlab/schemas';
 
 export const users = pgTable('users', {
   id: text('id').primaryKey(),
@@ -29,6 +39,9 @@ export const users = pgTable('users', {
   createdBy: text('created_by'),
   lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
   examDate: text('exam_date'),
+  plan: text('plan').$type<PlanTier>().notNull().default('free'),
+  premiumUntil: timestamp('premium_until', { withTimezone: true }),
+  premiumCycle: text('premium_cycle').$type<PremiumBillingCycle | null>(),
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
@@ -160,7 +173,121 @@ export const hintUnlocks = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.problemSlug, t.level] })],
 );
 
+export const examSessions = pgTable(
+  'exam_sessions',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    mode: text('mode').$type<ExamMode>().notNull().default('standard'),
+    title: text('title').notNull(),
+    problemSlugs: jsonb('problem_slugs').$type<string[]>().notNull(),
+    answers: jsonb('answers').$type<Record<string, ExamAnswerDraft>>().notNull().default({}),
+    status: text('status').$type<'in_progress' | 'submitted'>().notNull().default('in_progress'),
+    durationMinutes: integer('duration_minutes').notNull().default(60),
+    startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
+    endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+    submittedAt: timestamp('submitted_at', { withTimezone: true }),
+    totalScore: doublePrecision('total_score'),
+    maxScore: doublePrecision('max_score').notNull().default(10),
+    results: jsonb('results').$type<ExamQuestionResult[] | null>(),
+  },
+  (t) => [
+    index('idx_exam_sessions_user_started').on(t.userId, t.startedAt),
+    index('idx_exam_sessions_pending_deadline').on(t.endsAt).where(sql`${t.status} = 'in_progress'`),
+  ],
+);
+
+export const registrationRequests = pgTable(
+  'registration_requests',
+  {
+    id: text('id').primaryKey(),
+    referenceCode: text('reference_code').notNull().unique(),
+    claimCodeHash: text('claim_code_hash').notNull(),
+    username: text('username').notNull(),
+    fullName: text('full_name').notNull(),
+    school: text('school').notNull(),
+    transferNote: text('transfer_note'),
+    paymentConfirmed: boolean('payment_confirmed').notNull().default(true),
+    paymentConfirmedAt: timestamp('payment_confirmed_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    status: text('status').$type<RequestReviewStatus>().notNull().default('pending'),
+    issuedPassword: text('issued_password'),
+    passwordClaimed: boolean('password_claimed').notNull().default(false),
+    createdUserId: text('created_user_id').references(() => users.id, { onDelete: 'set null' }),
+    reviewedBy: text('reviewed_by').references(() => users.id, { onDelete: 'set null' }),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+    rejectReason: text('reject_reason'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('idx_registration_requests_status_created').on(t.status, t.createdAt),
+    index('idx_registration_requests_username').on(t.username),
+  ],
+);
+
+export const passwordResetRequests = pgTable(
+  'password_reset_requests',
+  {
+    id: text('id').primaryKey(),
+    referenceCode: text('reference_code').notNull().unique(),
+    claimCodeHash: text('claim_code_hash').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    username: text('username').notNull(),
+    fullName: text('full_name'),
+    note: text('note'),
+    status: text('status').$type<RequestReviewStatus>().notNull().default('pending'),
+    issuedPassword: text('issued_password'),
+    passwordClaimed: boolean('password_claimed').notNull().default(false),
+    reviewedBy: text('reviewed_by').references(() => users.id, { onDelete: 'set null' }),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+    rejectReason: text('reject_reason'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('idx_password_reset_requests_status_created').on(t.status, t.createdAt),
+    index('idx_password_reset_requests_username').on(t.username),
+  ],
+);
+
+export const premiumRequests = pgTable(
+  'premium_requests',
+  {
+    id: text('id').primaryKey(),
+    referenceCode: text('reference_code').notNull().unique(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    username: text('username').notNull(),
+    amountVnd: integer('amount_vnd').notNull().default(50000),
+    durationMonths: integer('duration_months').notNull().default(1),
+    transferNote: text('transfer_note'),
+    paymentConfirmed: boolean('payment_confirmed').notNull().default(true),
+    paymentConfirmedAt: timestamp('payment_confirmed_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    status: text('status').$type<RequestReviewStatus>().notNull().default('pending'),
+    reviewedBy: text('reviewed_by').references(() => users.id, { onDelete: 'set null' }),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+    rejectReason: text('reject_reason'),
+    activatedUntil: timestamp('activated_until', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('idx_premium_requests_status_created').on(t.status, t.createdAt),
+    index('idx_premium_requests_user_created').on(t.userId, t.createdAt),
+  ],
+);
+
 export type UserRow = typeof users.$inferSelect;
 export type SessionRow = typeof sessions.$inferSelect;
 export type ProblemProgressRow = typeof problemProgress.$inferSelect;
 export type SubmissionRow = typeof submissions.$inferSelect;
+export type ExamSessionRow = typeof examSessions.$inferSelect;
+export type RegistrationRequestRow = typeof registrationRequests.$inferSelect;
+export type PasswordResetRequestRow = typeof passwordResetRequests.$inferSelect;
+export type PremiumRequestRow = typeof premiumRequests.$inferSelect;

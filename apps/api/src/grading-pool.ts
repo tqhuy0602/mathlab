@@ -7,6 +7,7 @@ import type { GradeResult } from '@mlab/schemas';
 import type { WorkerGradeRequest, WorkerGradeResponse } from './grading-worker.js';
 
 export const DEFAULT_GRADE_TIMEOUT_MS = 8000;
+export const DEFAULT_MAX_QUEUE_SIZE = 100;
 
 export function makeSystemErrorResult(message: string, durationMs = 0): GradeResult {
   return {
@@ -51,6 +52,7 @@ interface WorkerSlot {
 export interface GradingWorkerPoolOptions {
   size?: number;
   timeoutMs?: number;
+  maxQueueSize?: number;
   workerUrl?: URL;
   execArgv?: string[];
 }
@@ -58,6 +60,7 @@ export interface GradingWorkerPoolOptions {
 export class GradingWorkerPool {
   readonly size: number;
   readonly timeoutMs: number;
+  readonly maxQueueSize: number;
   private readonly workerUrl: URL;
   private readonly execArgv: string[];
   private readonly slots = new Set<WorkerSlot>();
@@ -72,6 +75,7 @@ export class GradingWorkerPool {
         : os.cpus().length;
     this.size = Math.max(1, options.size ?? cpuCount - 1);
     this.timeoutMs = options.timeoutMs ?? DEFAULT_GRADE_TIMEOUT_MS;
+    this.maxQueueSize = Math.max(1, options.maxQueueSize ?? DEFAULT_MAX_QUEUE_SIZE);
     this.workerUrl = options.workerUrl ?? new URL('./grading-worker.ts', import.meta.url);
     this.execArgv = options.execArgv ?? resolveTsxExecArgv();
   }
@@ -84,6 +88,12 @@ export class GradingWorkerPool {
     if (this.closed) {
       return Promise.resolve(
         makeSystemErrorResult('Hệ thống chấm bài đang tắt. Vui lòng thử lại sau.'),
+      );
+    }
+
+    if (this.queue.length >= this.maxQueueSize) {
+      return Promise.resolve(
+        makeSystemErrorResult('Máy chủ chấm bài đang quá tải. Vui lòng thử lại sau ít phút.'),
       );
     }
 
@@ -207,7 +217,19 @@ export class GradingWorkerPool {
       code: task.code,
       files: task.files,
     };
-    slot.worker.postMessage(payload);
+    try {
+      slot.worker.postMessage(payload);
+    } catch {
+      this.clearSlotTask(slot);
+      slot.busy = false;
+      task.resolve(
+        makeSystemErrorResult(
+          'Đã xảy ra lỗi hệ thống khi chấm bài. Lượt nộp này không được tính.',
+          Date.now() - task.startedAt,
+        ),
+      );
+      this.pump();
+    }
   }
 
   private clearSlotTask(slot: WorkerSlot): void {
