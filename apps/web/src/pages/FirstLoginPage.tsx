@@ -1,9 +1,10 @@
 import { useMemo, useState, type ComponentProps } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, Check, CheckCircle2, Eye, EyeOff, ShieldAlert } from 'lucide-react';
+import { authDestination } from '../lib/authNavigation';
 import { api, ApiClientError } from '../lib/api';
-import { ME_QUERY_KEY, useMe } from '../hooks/useAuth';
+import { ME_QUERY_KEY, useLogout, useMe } from '../hooks/useAuth';
 import { BrandMark, Button, Field, IconButton, Input } from '../ui';
 import { ThemeMenuButton } from '../components/ThemeToggle';
 import { toast } from '../components/ToastProvider';
@@ -52,6 +53,9 @@ function passwordStrength(pw: string): { score: number; label: string } {
 export function FirstLoginPage() {
   const { data: me } = useMe();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const next = authDestination(searchParams.get('next'));
+  const logout = useLogout();
   const queryClient = useQueryClient();
 
   const [step, setStep] = useState<'password' | 'profile'>('password');
@@ -86,13 +90,19 @@ export function FirstLoginPage() {
     setSubmitting(true);
     try {
       await api.changePassword({ oldPassword, newPassword });
-      await queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY });
+      await queryClient.cancelQueries({ queryKey: ME_QUERY_KEY });
+      setOldPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setStep('profile');
+      queryClient.setQueryData<NonNullable<typeof me>>(ME_QUERY_KEY, (current) =>
+        current ? { ...current, mustChangePassword: false } : current,
+      );
       toast({
         title: 'Đã cập nhật mật khẩu',
         description: 'Bạn có thể đặt thêm tên hiển thị và ngày thi.',
         variant: 'ok',
       });
-      setStep('profile');
     } catch (err) {
       setError(
         err instanceof ApiClientError ? err.message : 'Không thể đổi mật khẩu. Vui lòng thử lại.',
@@ -112,7 +122,7 @@ export function FirstLoginPage() {
         examDate: examDate || null,
       });
       queryClient.setQueryData(ME_QUERY_KEY, updated);
-      navigate('/problems', { replace: true });
+      navigate(next, { replace: true });
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'Không thể lưu thông tin.');
     } finally {
@@ -121,6 +131,8 @@ export function FirstLoginPage() {
   };
 
   const isPasswordStep = step === 'password';
+
+  if (isPasswordStep && me && !me.mustChangePassword) return <Navigate to={next} replace />;
 
   return (
     <main className="auth-layout first-login-layout surface-grid">
@@ -182,6 +194,7 @@ export function FirstLoginPage() {
                     autoComplete="new-password"
                     placeholder="Tối thiểu 8 ký tự"
                     minLength={8}
+                    maxLength={256}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     aria-describedby={newPassword ? 'fl-strength-label' : undefined}
@@ -216,6 +229,9 @@ export function FirstLoginPage() {
               <Button type="submit" variant="primary" loading={submitting}>
                 Đặt mật khẩu và tiếp tục
               </Button>
+              <Button variant="ghost" loading={logout.isPending} disabled={submitting} onClick={() => logout.mutate()}>
+                Đăng xuất
+              </Button>
             </form>
           ) : (
             <form onSubmit={handleProfileSubmit} className="auth-fields">
@@ -249,7 +265,7 @@ export function FirstLoginPage() {
               </Field>
 
               <div className="auth-actions">
-                <Button variant="ghost" onClick={() => navigate('/problems', { replace: true })}>
+                <Button variant="ghost" onClick={() => navigate(next, { replace: true })}>
                   Bỏ qua
                 </Button>
                 <Button type="submit" variant="primary" loading={submitting}>

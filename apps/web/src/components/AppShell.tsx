@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertCircle,
   Award,
+  BarChart3,
   BookOpen,
   Code2,
+  Crown,
   Flame,
   Search,
   ShieldCheck,
@@ -14,7 +16,7 @@ import {
 } from 'lucide-react';
 import { TOPIC_LABELS } from '@mlab/schemas';
 import type { ThemePreference } from '@mlab/ui';
-import { useLogout, useMe } from '../hooks/useAuth';
+import { SESSIONS_QUERY_KEY, useLogout, useMe } from '../hooks/useAuth';
 import { api, ApiClientError } from '../lib/api';
 import { useThemeStore } from '../stores/themeStore';
 import {
@@ -37,31 +39,76 @@ import { toast } from './ToastProvider';
 
 const practice = { to: '/problems', label: 'Luyện tập', icon: BookOpen };
 const exam = { to: '/exam', label: 'Thi thử', icon: Award };
+const analytics = { to: '/analytics', label: 'Phân tích', icon: BarChart3 };
+const premium = { to: '/premium', label: 'Premium', icon: Crown, isPremiumLink: true };
 const profile = { to: '/me', label: 'Hồ sơ', icon: User };
 const admin = { to: '/admin/users', label: 'Quản trị', icon: ShieldCheck };
 
-function NavigationLinks({ isAdmin, mobile = false }: { isAdmin: boolean; mobile?: boolean }) {
-  const links = mobile ? [practice, exam, profile] : [{ ...practice, icon: Code2 }, exam];
-  if (isAdmin) links.push(admin);
+function NavigationLinks({
+  isAdmin,
+  isPremium,
+  mobile = false,
+  premiumUpgradeTo,
+}: {
+  isAdmin: boolean;
+  isPremium: boolean;
+  mobile?: boolean;
+  premiumUpgradeTo?: string;
+}) {
+  const links: Array<{
+    to: string;
+    label: string;
+    icon: typeof BookOpen;
+    isPremiumLink?: boolean;
+  }> = mobile
+    ? [practice, exam, analytics, premium, profile]
+    : [{ ...practice, icon: Code2 }, exam, analytics, premium];
+  if (isAdmin && !mobile) links.push(admin);
   return (
     <nav
       className={mobile ? 'mobile-tabbar' : 'top-nav-links'}
       aria-label={mobile ? 'Điều hướng di động' : 'Điều hướng chính'}
     >
-      {links.map(({ to, label, icon: Icon }) => (
-        <NavLink key={to} to={to} className={mobile ? 'mobile-tabbar-link' : 'top-nav-link'}>
+      {links.map(({ to, label, icon: Icon, isPremiumLink }) => (
+        <NavLink
+          key={to}
+          to={isPremiumLink && !isPremium ? (premiumUpgradeTo ?? to) : to}
+          className={
+            mobile
+              ? `mobile-tabbar-link${isPremiumLink ? ' mobile-tabbar-premium' : ''}`
+              : `top-nav-link${isPremiumLink ? (isPremium ? ' top-nav-premium-active' : ' top-nav-premium') : ''}`
+          }
+        >
           <Icon size={mobile ? 18 : 16} strokeWidth={1.75} aria-hidden />
-          <span>{label}</span>
+          <span>{
+            isPremiumLink && !mobile
+              ? isPremium
+                ? 'PRO'
+                : premiumUpgradeTo ? 'Nâng cấp Premium' : label
+              : label
+          }</span>
         </NavLink>
       ))}
     </nav>
   );
 }
 
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({
+  children,
+  mainClassName,
+  shellClassName,
+  premiumUpgradeTo,
+}: {
+  children: ReactNode;
+  mainClassName?: string;
+  shellClassName?: string;
+  premiumUpgradeTo?: string;
+}) {
   const { data: me } = useMe();
   const isAdmin = me?.role === 'admin';
+  const isPremium = Boolean(me?.isPremium);
   const logout = useLogout();
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
 
   const preference = useThemeStore((s) => s.preference);
@@ -118,9 +165,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     setPreference(next);
   };
 
-  const handleLogout = async () => {
-    await logout.mutateAsync();
-    navigate('/login', { replace: true });
+  const handleLogout = () => {
+    logout.mutate(undefined, { onSuccess: () => navigate('/login', { replace: true }) });
   };
 
   const handleChangePassword = async (e: React.FormEvent) => {
@@ -137,6 +183,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     setPwSubmitting(true);
     try {
       await api.changePassword({ oldPassword, newPassword });
+      void queryClient.invalidateQueries({ queryKey: SESSIONS_QUERY_KEY });
       toast({
         title: 'Đã đổi mật khẩu',
         description: 'Mọi phiên đăng nhập khác đã được đăng xuất.',
@@ -156,7 +203,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="app-shell">
+    <div className={shellClassName ? `app-shell ${shellClassName}` : 'app-shell'}>
       <a href="#main-content" className="skip-link">
         Chuyển tới nội dung chính
       </a>
@@ -167,7 +214,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <BrandMark aria-hidden />
               <span>MATLAB Lab</span>
             </Link>
-            <NavigationLinks isAdmin={isAdmin} />
+            <NavigationLinks isAdmin={isAdmin} isPremium={isPremium} premiumUpgradeTo={premiumUpgradeTo} />
           </div>
 
           <div className="top-nav-right">
@@ -238,7 +285,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <main className="main-container" id="main-content" tabIndex={-1}>
+      <main
+        className={mainClassName ? `main-container ${mainClassName}` : 'main-container'}
+        id="main-content"
+        tabIndex={-1}
+      >
         {children}
       </main>
 
@@ -246,7 +297,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div>MATLAB Lab — Dự án học tập phi lợi nhuận, không liên kết với MathWorks.</div>
       </footer>
 
-      <NavigationLinks isAdmin={isAdmin} mobile />
+      <NavigationLinks isAdmin={isAdmin} isPremium={isPremium} mobile />
 
       <Dialog.Root open={paletteOpen} onOpenChange={setPaletteOpen}>
         <Dialog.Content
@@ -323,7 +374,19 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Dialog.Content>
       </Dialog.Root>
 
-      <Dialog.Root open={changePwOpen} onOpenChange={setChangePwOpen}>
+      <Dialog.Root
+        open={changePwOpen}
+        onOpenChange={(open) => {
+          if (pwSubmitting) return;
+          setChangePwOpen(open);
+          if (!open) {
+            setOldPassword('');
+            setNewPassword('');
+            setConfirmPassword('');
+            setPwError(null);
+          }
+        }}
+      >
         <Dialog.Content
           title="Đổi mật khẩu"
           description="Sau khi đổi mật khẩu, mọi phiên đăng nhập trên thiết bị khác sẽ bị thu hồi."
@@ -364,6 +427,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 minLength={8}
+                maxLength={256}
                 required
               />
             </Field>
@@ -376,6 +440,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 minLength={8}
+                maxLength={256}
                 required
               />
             </Field>

@@ -905,6 +905,7 @@
 }
 .ui-empty-title {
   margin: 0;
+  font-family: var(--font-heading);
   font-size: var(--text-h3-size);
   line-height: var(--text-h3-lh);
   font-weight: 600;
@@ -1031,6 +1032,7 @@
 
 .ui-dialog-title {
   margin: 0;
+  font-family: var(--font-heading);
   font-size: var(--text-h2-size);
   line-height: var(--text-h2-lh);
   font-weight: 600;
@@ -1124,6 +1126,7 @@ body:has([data-workspace='true']) .ui-toast-viewport {
   overflow-wrap: anywhere;
 }
 .ui-toast-title {
+  font-family: var(--font-heading);
   font-weight: 600;
 }
 .ui-toast-description {

@@ -8,6 +8,11 @@ function UserName({ user }: { user: AdminUserData }) {
   return (
     <div className={styles.username}>
       <span className="font-mono">{user.username}</span>
+      {user.plan === 'premium' && (
+        <Badge variant="warn" title="Tài khoản gói Premium">
+          PRO
+        </Badge>
+      )}
       {user.mustChangePassword && (
         <Badge variant="brand" title="Đang dùng mật khẩu tạm">
           MK tạm

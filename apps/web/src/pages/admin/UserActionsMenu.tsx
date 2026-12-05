@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import * as Menu from '@radix-ui/react-dropdown-menu';
-import { Edit3, KeyRound, Lock, LogOut, MoreHorizontal, Trash2, Unlock } from 'lucide-react';
+import { Crown, Edit3, KeyRound, Lock, LogOut, MoreHorizontal, Trash2, Unlock } from 'lucide-react';
 import type { AdminUserData } from '../../lib/api';
 import { IconButton } from '../../ui';
 import styles from './AdminUsersPage.module.css';
@@ -9,13 +9,14 @@ export interface UserActions {
   onReset: (user: AdminUserData, trigger: HTMLButtonElement | null) => void;
   onRevoke: (user: AdminUserData) => void;
   onEdit: (user: AdminUserData, trigger: HTMLButtonElement | null) => void;
+  onTogglePremium: (user: AdminUserData) => void;
   onLock: (user: AdminUserData) => void;
   onDelete: (user: AdminUserData, trigger: HTMLButtonElement | null) => void;
 }
 
 export function UserActionsMenu({
   user,
-  actions: { onReset, onRevoke, onEdit, onLock, onDelete },
+  actions: { onReset, onRevoke, onEdit, onTogglePremium, onLock, onDelete },
 }: {
   user: AdminUserData;
   actions: UserActions;
@@ -61,6 +62,10 @@ export function UserActionsMenu({
           >
             <Edit3 size={16} strokeWidth={1.75} aria-hidden />
             Sửa thông tin / vai trò
+          </Menu.Item>
+          <Menu.Item className="ui-menu-item" onSelect={() => onTogglePremium(user)}>
+            <Crown size={16} strokeWidth={1.75} aria-hidden />
+            {user.plan === 'premium' ? 'Hủy gói Premium' : 'Cấp gói Premium'}
           </Menu.Item>
           <Menu.Item className="ui-menu-item" onSelect={() => onLock(user)}>
             <LockIcon size={16} strokeWidth={1.75} aria-hidden />

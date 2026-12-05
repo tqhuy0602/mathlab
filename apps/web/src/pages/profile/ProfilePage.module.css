@@ -257,3 +257,41 @@
     line-height: 24px;
   }
 }
+
+.stack,
+.settingsForm {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.settingsForm,
+.sessionList {
+  margin-top: var(--space-3);
+}
+
+.sessionList {
+  display: grid;
+  list-style: none;
+  margin-bottom: 0;
+  padding: 0;
+}
+
+.sessionList li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding-block: var(--space-2);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.sessionList strong {
+  margin-inline-end: var(--space-2);
+}
+
+.sessionList small {
+  display: block;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}

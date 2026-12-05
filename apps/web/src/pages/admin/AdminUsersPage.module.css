@@ -150,6 +150,73 @@
   white-space: normal;
 }
 
+.requestFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.filterPill {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-1);
+  color: var(--text-2);
+  font-size: var(--text-small-size);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.filterPill:hover {
+  border-color: var(--border-strong);
+  color: var(--text-1);
+}
+
+.filterPill[data-active='true'] {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-weight: 600;
+}
+
+.requestsTable td {
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+
+.reqCellPrimary {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.confirmedTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ok);
+  font-size: var(--text-micro-size);
+  font-weight: 600;
+}
+
+.rejectReason {
+  color: var(--bad);
+  font-size: var(--text-micro-size);
+  line-height: var(--text-micro-lh);
+}
+
+.requestActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.rejectForm {
+  display: grid;
+  gap: var(--space-3);
+}
+
 .emptyUsers :global(.ui-illustration) {
   width: 96px;
 }

@@ -1,14 +1,38 @@
+import { AnalyticsSummary, ExamHistoryItem } from '@mlab/schemas';
 import type {
+  AdminPasswordResetRequest,
+  AdminPremiumRequest,
+  AdminRegistrationRequest,
+  AiTutorRequest,
+  AiTutorResponse,
   ApiError,
+  CreatePremiumOrderRequest,
+  ExamSessionDetail,
+  ForgotPasswordRequest,
+  ForgotPasswordResponse,
+  ForgotPasswordStatusResponse,
   Me,
+  PlanTier,
+  PremiumBillingCycle,
+  PremiumOrderSummary,
+  PremiumStatusResponse,
   ProblemDetail,
   ProblemListQuery,
   ProblemListResponse,
+  RegisterRequest,
+  RegisterResponse,
+  RegistrationStatusResponse,
+  RequestReviewStatus,
+  RequestStatusLookup,
   Role,
+  SaveExamDraftRequest,
+  StartExamRequest,
   Submission,
   SubmitRequest,
   Verdict,
 } from '@mlab/schemas';
+
+const AnalyticsApiResponse = AnalyticsSummary.partial({ examTrend: true });
 
 export interface LoginRequestData {
   username: string;
@@ -55,6 +79,8 @@ export interface AdminUserData {
   lastLoginAt: string | null;
   expiresAt: string | null;
   mustChangePassword: boolean;
+  plan: PlanTier;
+  premiumUntil: string | null;
 }
 
 export interface CreateUserRequestData {
@@ -101,6 +127,8 @@ export interface PatchAdminUserData {
   role?: Role;
   status?: 'active' | 'locked';
   expiresAt?: string | null;
+  plan?: PlanTier;
+  premiumUntil?: string | null;
 }
 
 export interface AdminUsersFilter {
@@ -146,7 +174,10 @@ interface RequestOptions {
   rawBody?: string;
   contentType?: string;
   responseType?: 'json' | 'text';
+  signal?: AbortSignal;
 }
+
+export const sessionEvents = new EventTarget();
 
 async function request<T>(url: string, opts: RequestOptions = {}): Promise<T> {
   const method = opts.method ?? 'GET';
@@ -170,10 +201,15 @@ async function request<T>(url: string, opts: RequestOptions = {}): Promise<T> {
     headers,
     body,
     credentials: 'include',
+    signal: opts.signal,
   });
 
   if (!res.ok) {
-    throw await parseError(res);
+    const error = await parseError(res);
+    if (url !== '/api/me' && (error.code === 'UNAUTHORIZED' || error.code === 'MUST_CHANGE_PASSWORD')) {
+      sessionEvents.dispatchEvent(new Event('session-changed'));
+    }
+    throw error;
   }
 
   if (opts.responseType === 'text') {
@@ -196,13 +232,28 @@ function buildQuery(params: Record<string, string | number | undefined | null>):
 
 export const api = {
   // Auth & Me
-  getMe: () => request<Me>('/api/me'),
+  getMe: (signal?: AbortSignal) => request<Me>('/api/me', { signal }),
 
   patchMe: (body: { displayName?: string | null; examDate?: string | null }) =>
     request<Me>('/api/me', { method: 'PATCH', body }),
 
   login: (body: LoginRequestData) =>
     request<LoginResponseData>('/api/auth/login', { method: 'POST', body }),
+
+  register: (body: RegisterRequest) =>
+    request<RegisterResponse>('/api/auth/register', { method: 'POST', body }),
+
+  checkRegisterStatus: (body: RequestStatusLookup) =>
+    request<RegistrationStatusResponse>('/api/auth/register/status', { method: 'POST', body }),
+
+  forgotPassword: (body: ForgotPasswordRequest) =>
+    request<ForgotPasswordResponse>('/api/auth/forgot-password', { method: 'POST', body }),
+
+  checkForgotPasswordStatus: (body: RequestStatusLookup) =>
+    request<ForgotPasswordStatusResponse>('/api/auth/forgot-password/status', {
+      method: 'POST',
+      body,
+    }),
 
   logout: () => request<{ ok: true }>('/api/auth/logout', { method: 'POST' }),
 
@@ -319,4 +370,120 @@ export const api = {
 
   adminAuditLog: (limit = 100) =>
     request<AuditLogEntryData[]>(`/api/admin/audit-log${buildQuery({ limit })}`),
+
+  adminListRegistrations: (status?: RequestReviewStatus) =>
+    request<AdminRegistrationRequest[]>(`/api/admin/registrations${buildQuery({ status })}`),
+
+  adminApproveRegistration: (id: string) =>
+    request<CreateUserResponseData>(
+      `/api/admin/registrations/${encodeURIComponent(id)}/approve`,
+      { method: 'POST' },
+    ),
+
+  adminRejectRegistration: (id: string, reason?: string) =>
+    request<{ ok: true }>(`/api/admin/registrations/${encodeURIComponent(id)}/reject`, {
+      method: 'POST',
+      body: { reason },
+    }),
+
+  adminListPasswordResets: (status?: RequestReviewStatus) =>
+    request<AdminPasswordResetRequest[]>(`/api/admin/password-resets${buildQuery({ status })}`),
+
+  adminApprovePasswordReset: (id: string) =>
+    request<CreateUserResponseData>(
+      `/api/admin/password-resets/${encodeURIComponent(id)}/approve`,
+      { method: 'POST' },
+    ),
+
+  adminRejectPasswordReset: (id: string, reason?: string) =>
+    request<{ ok: true }>(`/api/admin/password-resets/${encodeURIComponent(id)}/reject`, {
+      method: 'POST',
+      body: { reason },
+    }),
+
+  adminListPremiumRequests: (status?: RequestReviewStatus) =>
+    request<AdminPremiumRequest[]>(`/api/admin/premium-requests${buildQuery({ status })}`),
+
+  adminApprovePremiumRequest: (id: string) =>
+    request<{ user: AdminUserData; premiumUntil: string }>(
+      `/api/admin/premium-requests/${encodeURIComponent(id)}/approve`,
+      { method: 'POST' },
+    ),
+
+  adminRejectPremiumRequest: (id: string, reason?: string) =>
+    request<{ ok: true }>(`/api/admin/premium-requests/${encodeURIComponent(id)}/reject`, {
+      method: 'POST',
+      body: { reason },
+    }),
+
+  // Premium
+  getPremiumStatus: () => request<PremiumStatusResponse>('/api/premium/status'),
+
+  listPremiumRequests: () => request<PremiumOrderSummary[]>('/api/premium/requests'),
+
+  createPremiumRequest: (body: CreatePremiumOrderRequest) =>
+    request<PremiumOrderSummary>('/api/premium/requests', { method: 'POST', body }),
+
+  subscribePremium: (cycle: PremiumBillingCycle) =>
+    request<Me>('/api/premium/subscribe', { method: 'POST', body: { cycle } }),
+
+  cancelPremium: () => request<Me>('/api/premium/cancel', { method: 'POST' }),
+
+  // AI Tutor
+  askAiTutor: (body: AiTutorRequest, signal?: AbortSignal) =>
+    request<AiTutorResponse>('/api/ai-tutor', { method: 'POST', body, signal }),
+
+  // Exam Simulation
+  listExams: () => request<ExamHistoryItem[]>('/api/exams'),
+
+  startExam: (body: StartExamRequest) =>
+    request<ExamSessionDetail>('/api/exams', { method: 'POST', body }),
+
+  getExam: (id: string) => request<ExamSessionDetail>(`/api/exams/${encodeURIComponent(id)}`),
+
+  saveExamDraft: (id: string, body: SaveExamDraftRequest) =>
+    request<{ ok: true; savedAt: string }>(`/api/exams/${encodeURIComponent(id)}/draft`, {
+      method: 'PUT',
+      body,
+    }),
+
+  submitExam: (id: string) =>
+    request<ExamSessionDetail>(`/api/exams/${encodeURIComponent(id)}/submit`, {
+      method: 'POST',
+    }),
+
+  // Advanced Learning Analytics
+  getAnalytics: async (): Promise<AnalyticsSummary> => {
+    const response = AnalyticsApiResponse.safeParse(await request<unknown>('/api/analytics'));
+    if (!response.success) {
+      throw new ApiClientError(
+        502,
+        'INVALID_ANALYTICS_RESPONSE',
+        'Máy chủ trả về dữ liệu phân tích không hợp lệ. Hãy thử tải lại.',
+      );
+    }
+
+    const summary = response.data;
+    if (summary.examTrend) return { ...summary, examTrend: summary.examTrend };
+
+    // Older API instances provide exam scores through the history endpoint.
+    let examTrend: AnalyticsSummary['examTrend'] = [];
+    if (summary.overview.totalExams > 0) {
+      try {
+        const history = ExamHistoryItem.array().parse(await request<unknown>('/api/exams'));
+        examTrend = history
+          .flatMap(({ id, title, status, submittedAt, totalScore, maxScore }) =>
+            status === 'submitted' && submittedAt && Number.isFinite(Date.parse(submittedAt)) &&
+            totalScore !== null && maxScore > 0
+              ? [{ id, title, submittedAt, totalScore, maxScore }]
+              : [],
+          )
+          .sort((a, b) => Date.parse(a.submittedAt) - Date.parse(b.submittedAt))
+          .slice(-10);
+      } catch {
+        // Keep the rest of the report available if legacy exam history fails.
+      }
+    }
+    return { ...summary, examTrend };
+  },
 };
