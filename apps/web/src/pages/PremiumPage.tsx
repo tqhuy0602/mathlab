@@ -24,6 +24,7 @@ import { AppShell } from '../components/AppShell';
 import { toast } from '../components/ToastProvider';
 import { Badge, Button, Card, Field, Input } from '../ui';
 import vietQrPremiumImg from '../assets/payment/vietqr-premium.jpg';
+import premiumHeroArt from '../assets/premium/hero-illustration.webp';
 import styles from './premium/PremiumPage.module.css';
 
 const PILLARS = [
@@ -240,56 +241,67 @@ export function PremiumPage() {
     <AppShell mainClassName={styles.page}>
       <section className={styles.hero}>
         <div className={styles.heroInner}>
-          <Badge variant="warn" className={styles.heroBadge}>
-            <Crown size={14} strokeWidth={2} aria-hidden />
-            MATLAB Lab Premium · 50.000đ / 1 tháng
-          </Badge>
-          <h1>Bứt phá điểm thực hành MATLAB với AI Tutor, Thi thử &amp; Phân tích thông minh</h1>
-          <p className={styles.heroSub}>
-            Mở khóa trọn bộ công cụ cao cấp với chỉ 50.000đ cho 1 tháng sử dụng. Hết đúng 1 tháng hệ
-            thống sẽ tự động trở về gói miễn phí, không tự trừ tiền.
-          </p>
+          <div className={styles.heroCopy}>
+            <Badge variant="warn" className={styles.heroBadge}>
+              <Crown size={14} strokeWidth={2} aria-hidden />
+              MATLAB Lab Premium · 50.000đ / 1 tháng
+            </Badge>
+            <h1>Bứt phá điểm thực hành MATLAB với AI Tutor, Thi thử &amp; Phân tích thông minh</h1>
+            <p className={styles.heroSub}>
+              Mở khóa trọn bộ công cụ cao cấp với chỉ 50.000đ cho 1 tháng sử dụng. Hết đúng 1 tháng
+              hệ thống sẽ tự động trở về gói miễn phí, không tự trừ tiền.
+            </p>
 
-          {isPremium ? (
-            <div className={styles.activeBanner} role="status">
-              <div className={styles.activeInfo}>
-                <ShieldCheck size={20} strokeWidth={2} aria-hidden />
-                <div>
-                  <strong>Tài khoản của bạn đang dùng gói Premium</strong>
-                  <span>
-                    {me?.premiumUntil
-                      ? `Hiệu lực đến ${formatDateTime(me.premiumUntil)} · Tự động tắt khi hết hạn 1 tháng`
-                      : 'Đang hoạt động'}
-                  </span>
+            {isPremium ? (
+              <div className={styles.activeBanner} role="status">
+                <div className={styles.activeInfo}>
+                  <ShieldCheck size={20} strokeWidth={2} aria-hidden />
+                  <div>
+                    <strong>Tài khoản của bạn đang dùng gói Premium</strong>
+                    <span>
+                      {me?.premiumUntil
+                        ? `Hiệu lực đến ${formatDateTime(me.premiumUntil)} · Tự động tắt khi hết hạn 1 tháng`
+                        : 'Đang hoạt động'}
+                    </span>
+                  </div>
+                </div>
+                <div className={styles.activeActions}>
+                  <Button variant="primary" size="sm" onClick={() => navigate('/exam')}>
+                    Vào Thi thử
+                  </Button>
+                  <Button size="sm" onClick={() => navigate('/analytics')}>
+                    Xem Phân tích
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={scrollToCheckout}>
+                    Gia hạn +1 tháng (50k)
+                  </Button>
                 </div>
               </div>
-              <div className={styles.activeActions}>
-                <Button variant="primary" size="sm" onClick={() => navigate('/exam')}>
-                  Vào Thi thử
+            ) : (
+              <div className={styles.heroCtas}>
+                <Button
+                  variant="primary"
+                  className={styles.goldButton}
+                  icon={<QrCode size={16} strokeWidth={1.85} aria-hidden />}
+                  onClick={scrollToCheckout}
+                >
+                  Mua gói Premium — 50.000đ / 1 tháng
                 </Button>
-                <Button size="sm" onClick={() => navigate('/analytics')}>
-                  Xem Phân tích
-                </Button>
-                <Button variant="ghost" size="sm" onClick={scrollToCheckout}>
-                  Gia hạn +1 tháng (50k)
-                </Button>
+                <span className={styles.demoHint}>
+                  Chuyển khoản qua mã QR · Tự động kết thúc sau đúng 1 tháng.
+                </span>
               </div>
-            </div>
-          ) : (
-            <div className={styles.heroCtas}>
-              <Button
-                variant="primary"
-                className={styles.goldButton}
-                icon={<QrCode size={16} strokeWidth={1.85} aria-hidden />}
-                onClick={scrollToCheckout}
-              >
-                Mua gói Premium — 50.000đ / 1 tháng
-              </Button>
-              <span className={styles.demoHint}>
-                Chuyển khoản qua mã QR · Tự động kết thúc sau đúng 1 tháng.
-              </span>
-            </div>
-          )}
+            )}
+          </div>
+          <img
+            className={styles.heroArt}
+            src={premiumHeroArt}
+            alt=""
+            aria-hidden
+            width={547}
+            height={505}
+            decoding="async"
+          />
         </div>
       </section>
 
@@ -302,7 +314,9 @@ export function PremiumPage() {
         >
           <div className={styles.sectionHeader}>
             <h2 id="premium-checkout-heading">
-              {isPremium ? 'Gia hạn gói Premium thêm 1 tháng' : 'Mua gói Premium — 50.000đ / 1 tháng'}
+              {isPremium
+                ? 'Gia hạn gói Premium thêm 1 tháng'
+                : 'Mua gói Premium — 50.000đ / 1 tháng'}
             </h2>
             <p>
               Quét mã QR chuyển khoản 50.000đ và bấm xác nhận. Ngay khi Admin xác nhận, gói Premium
@@ -388,12 +402,15 @@ export function PremiumPage() {
                     </div>
                     <div>
                       <dt>Thời gian xác nhận</dt>
-                      <dd className="font-mono">{formatDateTime(pendingOrder.paymentConfirmedAt)}</dd>
+                      <dd className="font-mono">
+                        {formatDateTime(pendingOrder.paymentConfirmedAt)}
+                      </dd>
                     </div>
                   </dl>
                   <Button
                     type="button"
                     size="sm"
+                    className={styles.checkoutButton}
                     loading={ordersQuery.isFetching}
                     icon={<RefreshCw size={14} strokeWidth={2} aria-hidden />}
                     onClick={() => void ordersQuery.refetch()}
@@ -493,7 +510,7 @@ export function PremiumPage() {
                   <Button
                     type="submit"
                     variant="primary"
-                    className={styles.goldButton}
+                    className={`${styles.goldButton} ${styles.checkoutButton}`}
                     loading={submitting}
                     disabled={!paymentConfirmed}
                     icon={<CheckCircle2 size={16} strokeWidth={1.9} aria-hidden />}

@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
   ArrowLeft,
   BarChart3,
+  CheckCircle2,
+  ChevronDown,
   ExternalLink,
   FileCode2,
   Play,
@@ -12,12 +14,14 @@ import {
   Send,
   Square,
   Timer,
+  XCircle,
 } from 'lucide-react';
 import type { EngineError, RunResult } from '@mlab/engine';
 import {
   TOPIC_LABELS,
   VERDICT_LABELS,
   type ExamAnswerDraft,
+  type CheckResult,
   type ExamSessionDetail,
 } from '@mlab/schemas';
 import { ME_QUERY_KEY, useMe } from '../hooks/useAuth';
@@ -27,11 +31,93 @@ import { AppShell } from '../components/AppShell';
 import { MarkdownView } from '../components/MarkdownView';
 import { toast } from '../components/ToastProvider';
 import { FigureCard } from '../components/workspace/FigureCanvas';
-import { CheckList, verdictTone } from '../components/workspace/GradingView';
+import { verdictTone } from '../components/workspace/GradingView';
+import gradingStyles from '../components/workspace/GradingView.module.css';
 import { MatlabEditor } from '../components/workspace/MatlabEditor';
 import { Badge, Button, Card, Dialog, DifficultyBadge, Skeleton, Textarea } from '../ui';
 import styles from './exam/ExamPage.module.css';
 import { ExamLobby, getExamRating } from './exam/ExamLobby';
+
+const examPointFormat = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
+
+function criterionMaxPoints(checks: readonly { maxScore: number }[], weight: number) {
+  // The API rounds each 10-point criterion independently, so their sum can differ from 10.
+  const total = checks.reduce((sum, check) => sum + check.maxScore, 0);
+  if (!total) return checks.map(() => 0);
+
+  const weightInCents = Math.round(weight * 100);
+  const shares = checks.map((check, index) => {
+    const exact = (check.maxScore / total) * weightInCents;
+    const cents = Math.floor(exact);
+    return { index, cents, remainder: exact - cents };
+  });
+  // Distribute rounding cents to the largest fractional shares so the labels sum to the weight.
+  const remaining = weightInCents - shares.reduce((sum, share) => sum + share.cents, 0);
+  const byRemainder = [...shares].sort((a, b) => b.remainder - a.remainder);
+  for (const share of byRemainder.slice(0, remaining)) share.cents += 1;
+  return shares.map((share) => share.cents / 100);
+}
+
+function ExamCheckRow({ check, maxPoints }: { check: CheckResult; maxPoints: number }) {
+  const hasDiff = check.expected !== undefined || check.actual !== undefined;
+  const hasDetails = !check.passed && (hasDiff || Boolean(check.explanation || check.hint));
+  const [open, setOpen] = useState(hasDetails);
+  const detailId = useId();
+  const Icon = check.passed ? CheckCircle2 : XCircle;
+  const summary = (
+    <>
+      <span className={gradingStyles.checkLabel}>
+        <Icon size={16} strokeWidth={1.75} aria-hidden />
+        <span className="sr-only">{check.passed ? 'Đạt' : 'Chưa đạt'} </span>
+        <span>{check.label}</span>
+      </span>
+      <span className={gradingStyles.checkScore}>
+        <span className={gradingStyles.numbers}>
+          {check.maxScore === 0
+            ? 'Bắt buộc'
+            : `${examPointFormat.format((check.score / check.maxScore) * maxPoints)}đ/${examPointFormat.format(maxPoints)}đ`}
+        </span>
+        {hasDetails && <ChevronDown className={gradingStyles.checkChevron} size={14} strokeWidth={2} aria-hidden />}
+      </span>
+    </>
+  );
+
+  return (
+    <li className={gradingStyles.check} data-passed={check.passed}>
+      {hasDetails ? (
+        <button
+          type="button"
+          className={gradingStyles.checkSummary}
+          aria-expanded={open}
+          aria-controls={detailId}
+          onClick={() => setOpen((value) => !value)}
+        >
+          {summary}
+        </button>
+      ) : (
+        <div className={gradingStyles.checkSummary}>{summary}</div>
+      )}
+      {hasDetails && (
+        <div className={gradingStyles.checkDetails} id={detailId} hidden={!open}>
+          {check.explanation && <p>{check.explanation}</p>}
+          {hasDiff && (
+            <div className={gradingStyles.diffGrid}>
+              <div className={gradingStyles.diffBox}>
+                <h4>Mong đợi</h4>
+                <pre tabIndex={0}>{check.expected ?? '—'}</pre>
+              </div>
+              <div className={gradingStyles.diffBox}>
+                <h4>Của bạn</h4>
+                <pre tabIndex={0}>{check.actual ?? '—'}</pre>
+              </div>
+            </div>
+          )}
+          {check.hint && <p className={gradingStyles.repairHint}>Gợi ý sửa: {check.hint}</p>}
+        </div>
+      )}
+    </li>
+  );
+}
 
 function formatCountdown(totalSec: number): string {
   const safe = Math.max(0, Math.floor(totalSec));
@@ -573,6 +659,7 @@ export function ExamPage() {
   // 2. Active Exam Room (in_progress)
   if (activeExam && activeExam.status === 'in_progress' && currentQuestion) {
     const filenames = ['main.m', ...currentQuestion.functionFiles];
+    const maxPoints = criterionMaxPoints(currentQuestion.publicChecks, currentQuestion.weight);
     const modifiedCount = activeExam.questions.filter((q) =>
       hasEditedAnswer(q, answers[q.slug]),
     ).length;
@@ -614,7 +701,7 @@ export function ExamPage() {
                   onClick={() => handleSelectQuestion(idx)}
                 >
                   Câu {idx + 1}
-                  <span className={styles.qWeight}>({q.weight}đ)</span>
+                  <span className={styles.qWeight}>({examPointFormat.format(q.weight)}đ)</span>
                 </button>
               );
             })}
@@ -661,7 +748,7 @@ export function ExamPage() {
                   <Badge>{TOPIC_LABELS[currentQuestion.topic]}</Badge>
                   <DifficultyBadge level={currentQuestion.level} />
                   <span className={styles.weightLabel}>
-                    Trọng số: <strong>{currentQuestion.weight} điểm</strong>
+                    Trọng số: <strong>{examPointFormat.format(currentQuestion.weight)} điểm</strong>
                   </span>
                 </div>
                 <h2>
@@ -682,11 +769,11 @@ export function ExamPage() {
                 <div className={styles.rubricBox}>
                   <h3>Tiêu chí chấm ({currentQuestion.publicChecks.length})</h3>
                   <ul>
-                    {currentQuestion.publicChecks.map((c) => (
+                    {currentQuestion.publicChecks.map((c, index) => (
                       <li key={c.id}>
                         <span>{c.label}</span>
                         <span className="font-mono tabular-nums">
-                          {c.maxScore === 0 ? 'Bắt buộc' : `${c.maxScore}/10`}
+                          {c.maxScore === 0 ? 'Bắt buộc' : `${examPointFormat.format(maxPoints[index]!)}đ`}
                         </span>
                       </li>
                     ))}
@@ -936,7 +1023,7 @@ export function ExamPage() {
                 <div className={styles.resultRight}>
                   <div className={styles.qScore}>
                     <span className="font-mono tabular-nums">
-                      {item.weightedScore} / {item.weight}
+                      {examPointFormat.format(item.weightedScore)} / {examPointFormat.format(item.weight)}
                     </span>
                     <small>điểm câu</small>
                   </div>
@@ -951,7 +1038,14 @@ export function ExamPage() {
                 </div>
               </div>
 
-              <CheckList checks={item.checks} />
+              {item.checks.length > 0 && (
+                <ul role="list" aria-label="Tiêu chí chấm" className={gradingStyles.checkList}>
+                  {criterionMaxPoints(item.checks, item.weight).map((maxPoints, index) => {
+                    const check = item.checks[index]!;
+                    return <ExamCheckRow key={check.id} check={check} maxPoints={maxPoints} />;
+                  })}
+                </ul>
+              )}
               {activeExam.answers[item.slug] && (
                 <details className={styles.submittedAnswer}>
                   <summary>Xem mã đã nộp</summary>

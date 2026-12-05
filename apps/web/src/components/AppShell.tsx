@@ -80,13 +80,7 @@ function NavigationLinks({
           }
         >
           <Icon size={mobile ? 18 : 16} strokeWidth={1.75} aria-hidden />
-          <span>{
-            isPremiumLink && !mobile
-              ? isPremium
-                ? 'PRO'
-                : premiumUpgradeTo ? 'Nâng cấp Premium' : label
-              : label
-          }</span>
+          <span>{isPremiumLink && !mobile && isPremium ? 'PRO' : label}</span>
         </NavLink>
       ))}
     </nav>
@@ -203,7 +197,7 @@ export function AppShell({
   };
 
   return (
-    <div className={shellClassName ? `app-shell ${shellClassName}` : 'app-shell'}>
+    <div className="app-shell">
       <a href="#main-content" className="skip-link">
         Chuyển tới nội dung chính
       </a>
@@ -285,17 +279,19 @@ export function AppShell({
         </div>
       </header>
 
-      <main
-        className={mainClassName ? `main-container ${mainClassName}` : 'main-container'}
-        id="main-content"
-        tabIndex={-1}
-      >
-        {children}
-      </main>
+      <div className={shellClassName ? `app-shell-content ${shellClassName}` : 'app-shell-content'}>
+        <main
+          className={mainClassName ? `main-container ${mainClassName}` : 'main-container'}
+          id="main-content"
+          tabIndex={-1}
+        >
+          {children}
+        </main>
 
-      <footer className="app-footer">
-        <div>MATLAB Lab — Dự án học tập phi lợi nhuận, không liên kết với MathWorks.</div>
-      </footer>
+        <footer className="app-footer">
+          <div>MATLAB Lab — Dự án học tập phi lợi nhuận, không liên kết với MathWorks.</div>
+        </footer>
+      </div>
 
       <NavigationLinks isAdmin={isAdmin} isPremium={isPremium} mobile />
 

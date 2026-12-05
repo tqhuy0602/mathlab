@@ -68,6 +68,12 @@
   min-height: 100dvh;
 }
 
+.app-shell-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
 .skip-link {
   position: fixed;
   inset-block-start: var(--space-2);
@@ -184,15 +190,14 @@
   color: var(--warn);
 }
 
-.top-nav-premium-active {
-  color: #fff;
-  background: linear-gradient(120deg, #d97706, #b45309);
+.top-nav-link.top-nav-premium-active {
+  color: var(--on-brand);
+  background: var(--brand);
   font-weight: 700;
 }
 
-.top-nav-premium-active:hover {
-  background: linear-gradient(120deg, #b45309, #92400e);
-  color: #fff;
+.top-nav-link.top-nav-premium-active:hover {
+  background: var(--brand-hover);
 }
 
 .mobile-tabbar-premium {

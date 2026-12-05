@@ -20,6 +20,48 @@ main.page {
   justify-items: start;
 }
 
+.heroCopy {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+  min-width: 0;
+}
+
+.heroArt {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .heroInner {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--space-8);
+  }
+
+  .heroArt {
+    display: block;
+    width: clamp(220px, 24vw, 300px);
+    height: auto;
+    filter: drop-shadow(0 18px 32px rgb(0 0 0 / 0.35));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (min-width: 1024px) {
+  .heroArt {
+    animation: premiumHeroFloat 6s ease-in-out infinite;
+  }
+}
+
+@keyframes premiumHeroFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
 .heroBadge {
   display: inline-flex;
   align-items: center;
@@ -363,9 +405,11 @@ main.page {
 
 .qrCheckoutCard {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   padding: var(--space-5);
   border-radius: 18px;
+  overflow-wrap: anywhere;
 }
 
 .qrCheckoutHeader {
@@ -391,9 +435,12 @@ main.page {
   font-size: var(--text-small-size);
 }
 
-.qrForm {
+.qrForm,
+.qrInfoCol {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
+  min-width: 0;
 }
 
 .qrPanelRow {
@@ -418,14 +465,9 @@ main.page {
   border-radius: 8px;
 }
 
-.qrInfoCol {
-  display: grid;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
 .amountPill {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-2);
@@ -472,10 +514,10 @@ main.page {
 }
 
 .memoRow code {
+  min-width: 0;
   font-size: 14px;
   font-weight: 700;
   color: var(--text-1);
-  overflow-wrap: anywhere;
 }
 
 .copyBtn {
@@ -523,11 +565,16 @@ main.page {
   height: 17px;
   margin: 2px 0 0;
   flex-shrink: 0;
-  accent-color: #d97706;
+  accent-color: var(--warn);
+}
+
+.confirmCheckbox span {
+  min-width: 0;
 }
 
 .pendingBox {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   padding: var(--space-4);
   border-radius: var(--radius-md);
@@ -589,14 +636,23 @@ main.page {
   }
 }
 
-@media (max-width: 600px) {
+@media (width < 768px) {
   .qrPanelRow,
   .orderMeta {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .qrImageFrame {
-    width: 200px;
+    width: min(200px, 100%);
     justify-self: center;
+  }
+
+  .qrCheckoutCard .checkoutButton {
+    min-width: 0;
+    height: auto;
+    min-height: 36px;
+    padding-block: var(--space-2);
+    line-height: var(--text-small-lh);
+    white-space: normal;
   }
 }

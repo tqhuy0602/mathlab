@@ -90,7 +90,7 @@ export function FirstLoginPage() {
     setSubmitting(true);
     try {
       await api.changePassword({ oldPassword, newPassword });
-      await queryClient.cancelQueries({ queryKey: ME_QUERY_KEY });
+      await queryClient.cancelQueries({ queryKey: ME_QUERY_KEY, exact: true });
       setOldPassword('');
       setNewPassword('');
       setConfirmPassword('');
@@ -132,7 +132,10 @@ export function FirstLoginPage() {
 
   const isPasswordStep = step === 'password';
 
-  if (isPasswordStep && me && !me.mustChangePassword) return <Navigate to={next} replace />;
+  // A ME refetch can observe the updated password before the submit handler advances the flow.
+  if (isPasswordStep && !submitting && me && !me.mustChangePassword) {
+    return <Navigate to={next} replace />;
+  }
 
   return (
     <main className="auth-layout first-login-layout surface-grid">
@@ -265,7 +268,11 @@ export function FirstLoginPage() {
               </Field>
 
               <div className="auth-actions">
-                <Button variant="ghost" onClick={() => navigate(next, { replace: true })}>
+                <Button
+                  variant="ghost"
+                  disabled={submitting}
+                  onClick={() => navigate(next, { replace: true })}
+                >
                   Bỏ qua
                 </Button>
                 <Button type="submit" variant="primary" loading={submitting}>
