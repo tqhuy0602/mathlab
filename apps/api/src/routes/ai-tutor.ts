@@ -342,7 +342,95 @@ function analyzeOptimizations(code: string, problem: ProblemDef): OptimizationSu
   return suggestions;
 }
 
-function buildBuiltinTutorResponse(
+const MATLAB_OPERATOR_HELP: Record<string, string> = {
+  '.*': 'Nhân từng phần tử tương ứng của hai mảng có kích thước tương thích.',
+  '*': 'Nhân ma trận theo hàng và cột. Với hai ma trận, số cột của toán hạng trái phải bằng số hàng của toán hạng phải. Nhân với một số vô hướng sẽ nhân từng phần tử.',
+  './': 'Chia từng phần tử bên trái cho phần tử tương ứng bên phải.',
+  '/': 'Chia phải ma trận. Với ma trận, `A / B` tìm `X` cho hệ `X * B = A`. Chia cho một số vô hướng sẽ chia từng phần tử.',
+  '.^': 'Nâng lũy thừa từng phần tử, chẳng hạn `A.^2` bình phương từng phần tử của `A`.',
+  '^': 'Tính lũy thừa ma trận. Chẳng hạn `A^2` với ma trận vuông tính `A * A`.',
+  "'": "Sau một mảng, dấu `'` lấy chuyển vị liên hợp (đổi hàng thành cột và liên hợp số phức). Cặp dấu nháy đơn bao quanh một vector ký tự.",
+  ".'": 'Lấy chuyển vị, đổi hàng thành cột và giữ nguyên giá trị phức của từng phần tử.',
+  ';': 'Ở cuối lệnh, dấu `;` ẩn kết quả trong Command Window. Bên trong `[...]`, nó phân tách các hàng của ma trận.',
+  end: 'Đóng khối `for`, `while`, `if` hoặc `function`. Trong chỉ số, `end` chỉ vị trí cuối cùng theo chiều đang xét.',
+  '==': 'So sánh hai giá trị có bằng nhau hay không và trả về giá trị logic. Dấu `=` dùng để gán.',
+  '~=': 'So sánh hai giá trị có khác nhau hay không và trả về giá trị logic.',
+  '&&': 'VÀ logic với các điều kiện vô hướng. MATLAB chỉ xét vế phải khi vế trái đúng.',
+  '||': 'HOẶC logic với các điều kiện vô hướng. MATLAB chỉ xét vế phải khi vế trái sai.',
+  ':': 'Tạo dãy theo dạng `đầu:cuối` (bước 1) hoặc `đầu:bước:cuối`. Trong chỉ số như `A(:, 2)`, dấu `:` chọn tất cả các phần tử theo chiều đó.',
+};
+
+const RANGE_VALUE = String.raw`(?:[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|[A-Za-z]\w*)`;
+const MATLAB_FRAGMENT = new RegExp([
+  String.raw`(?<![\p{L}\p{N}_.])(?<range>${RANGE_VALUE}(?:\s*:\s*${RANGE_VALUE}){1,2})(?![\p{L}\p{N}_])`,
+  String.raw`(?<anonymous>@\s*\(\s*(?:[A-Za-z]\w*(?:\s*,\s*[A-Za-z]\w*)*)?\s*\))`,
+  String.raw`(?<![\p{L}\p{N}_])(?<index>[A-Za-z]\w*\s*\(\s*(?:[A-Za-z]\w*|\d+|:)\s*\))`,
+  String.raw`(?<operator>\.\*|\./|\.\^|\.'|==|~=|&&|\|\||[*\/^';:]|(?<![\p{L}\p{N}_])end(?![\p{L}\p{N}_]))`,
+].join('|'), 'gu');
+
+function explainRange(range: string): string {
+  const parts = range.split(':').map((part) => part.trim());
+  const first = parts[0]!;
+  const step = parts.length === 3 ? parts[1]! : '1';
+  const limit = parts.at(-1)!;
+  const description = `Bắt đầu ${first}, bước ${step}, kết thúc ở cận ${limit}`;
+  const [a, b, c] = [Number(first), Number(step), Number(limit)];
+  if (![a, b, c].every(Number.isFinite)) {
+    return `${description}. Dãy dừng trước khi bước tiếp theo vượt qua cận.`;
+  }
+  if (b === 0) return `${description}. Bước bằng 0 cho dãy rỗng.`;
+  const intervals = (c - a) / b;
+  if (intervals < 0) return `${description} → dãy rỗng (0 phần tử).`;
+  const count = Math.floor(intervals + Number.EPSILON * Math.abs(intervals)) + 1;
+  if (!Number.isSafeInteger(count)) return `${description}. Số phần tử được tính bằng \`floor((${c} - (${a})) / (${b})) + 1\`.`;
+  const term = (index: number) => Number((a + index * b).toPrecision(15));
+  const preview = count <= 4
+    ? Array.from({ length: count }, (_, index) => term(index)).join(', ')
+    : `${term(0)}, ${term(1)}, …, ${term(count - 1)}`;
+  return `${description} → ${preview} (${count} phần tử).`;
+}
+
+function getQuestionFragments(question: string) {
+  const fragments = new Map<string, { source: string; detail: string; isRange: boolean }>();
+  for (const match of question.matchAll(MATLAB_FRAGMENT)) {
+    const { range, anonymous, index, operator } = match.groups!;
+    const source = match[0];
+    const key = source.replace(/\s+/g, '');
+    if (fragments.has(key)) continue;
+
+    let detail: string;
+    if (range) {
+      detail = explainRange(range);
+    } else if (anonymous) {
+      const parameters = anonymous.slice(anonymous.indexOf('(') + 1, -1).trim();
+      detail = `Tạo hàm ẩn danh với ${parameters ? `tham số \`${parameters}\`` : 'không có tham số'}. Biểu thức ngay sau dấu ngoặc là giá trị hàm trả về.`;
+    } else if (index) {
+      const [name, subscript] = key.slice(0, -1).split('(') as [string, string];
+      if (DOC_MAP.has(name.toLowerCase()) && subscript !== 'end' && subscript !== ':') continue;
+      if (subscript === 'end') {
+        detail = `Lấy phần tử cuối cùng của \`${name}\`. Với ma trận và một chỉ số, MATLAB đếm theo từng cột.`;
+      } else if (subscript === ':') {
+        detail = `Lấy tất cả phần tử của \`${name}\` theo thứ tự từng cột và trả về một vector cột.`;
+      } else {
+        detail = `Nếu \`${name}\` là mảng, lấy phần tử tại chỉ số \`${subscript}\`. MATLAB đếm từ 1 và duyệt theo cột khi dùng một chỉ số cho ma trận.`;
+      }
+    } else {
+      detail = MATLAB_OPERATOR_HELP[operator!]!;
+    }
+    fragments.set(key, { source, detail, isRange: Boolean(range) });
+    if (fragments.size === 6) break;
+  }
+  return fragments;
+}
+
+const MATLAB_IDENTIFIER = /(?<![\p{L}\p{N}_])[A-Za-z]\w*(?![\p{L}\p{N}_])/gu;
+
+function tutorCodeBlock(language: 'matlab' | 'text', code: string): string {
+  const fence = '`'.repeat(Math.max(3, ...Array.from(code.matchAll(/`+/g), (match) => match[0].length + 1)));
+  return `${fence}${language}\n${code}\n${fence}`;
+}
+
+export function buildBuiltinTutorResponse(
   problem: ProblemDef,
   req: {
     mode: AiTutorMode;
@@ -547,24 +635,68 @@ function buildBuiltinTutorResponse(
 
   // mode === 'chat'
   const q = (req.message ?? '').trim();
-  const qLower = q.toLowerCase();
+  const normalized = q.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd').replace(/\s+/g, ' ');
+  const asksWhy = /\b(?:vi sao|tai sao)\b/.test(normalized);
+  const asksDifference = /\b(?:khac nhau|khac gi|so sanh|vs)\b/.test(normalized);
+  const asksDebug = /\b(?:loi|sai|bug|error|khong chay|fix)\b/.test(normalized);
+  const asksHow = /\b(?:lam sao|cach nao|nhu the nao)\b/.test(normalized);
+  const asksDefinition = /\b(?:la gi|nghia la)\b/.test(normalized);
+  const identifiers = new Set(q.match(MATLAB_IDENTIFIER) ?? []);
+  const docNames = new Set(Array.from(identifiers, (name) => name.toLowerCase()));
   const matchedDocs = builtinDocs
-    .filter((d) => new RegExp(`\\b${d.name}\\b`, 'i').test(qLower))
+    .filter((d) => docNames.has(d.name.toLowerCase()))
     .slice(0, 4);
-
-  const issues = analyzeStaticIssues(req.code, req.files, problem);
+  const fragments = getQuestionFragments(q);
   const sections: string[] = [`### Trả lời cho câu hỏi của bạn`];
+
+  if (fragments.size > 0) {
+    sections.push(
+      asksDifference ? '**So sánh cú pháp MATLAB**' : '**Cú pháp MATLAB trong câu hỏi**',
+      ...Array.from(fragments.values(), ({ source, detail }) => `- \`${source}\` — ${detail}`),
+    );
+  }
 
   if (matchedDocs.length > 0) {
     sections.push(
-      '**Tra cứu hàm MATLAB liên quan**:',
+      asksDifference ? '**Đối chiếu các hàm MATLAB**' : asksDefinition ? '**Ý nghĩa của hàm MATLAB**' : '**Tra cứu hàm MATLAB liên quan**',
       ...matchedDocs.map(
         (d) => `- \`${d.signature}\` — ${d.description}\n  Ví dụ: \`${d.example}\``,
       ),
     );
   }
 
-  if (/lỗi|sai|bug|error|không chạy|fix/.test(qLower)) {
+  const lines = [...new Set([req.code, ...Object.values(req.files)].flatMap((code) => code.split(/\r?\n/)))];
+  const matches = lines.flatMap((line, index) => {
+    const source = stripComments(line);
+    const snippets = Array.from(source.matchAll(MATLAB_FRAGMENT), (match) => match[0].replace(/\s+/g, ''));
+    const fragment = snippets.find((snippet) => fragments.has(snippet));
+    const names = (source.match(MATLAB_IDENTIFIER) ?? []).filter((name) => identifiers.has(name));
+    return fragment || names.length ? [{ line, index, fragment, names }] : [];
+  }).sort((a, b) => Number(Boolean(b.fragment)) - Number(Boolean(a.fragment))).slice(0, 3);
+
+  if (matches.length > 0) {
+    const firstMatch = matches[0]!;
+    const excerpt = matches.sort((a, b) => a.index - b.index).map(({ line }) => line).join('\n');
+    sections.push('**Dòng liên quan trong code của bạn**', tutorCodeBlock('matlab', excerpt));
+    const forLoop = /^\s*for\s+([A-Za-z]\w*)\s*=/.exec(firstMatch.line);
+    const fragment = firstMatch.fragment ? fragments.get(firstMatch.fragment) : undefined;
+    if (forLoop && fragment?.isRange) {
+      sections.push(`Ở dòng \`for\` dùng dãy \`${fragment.source}\`, biến \`${forLoop[1]}\` lần lượt nhận từng giá trị trong dãy, mỗi giá trị ứng với một lượt lặp.`);
+    } else if (fragment) {
+      sections.push(`Áp dụng quy tắc của \`${fragment.source}\` vào dòng trên để xác định kết quả của biểu thức.`);
+    } else {
+      const names = [...new Set(firstMatch.names)].map((name) => `\`${name}\``).join(', ');
+      sections.push(asksWhy
+        ? `Để hiểu vì sao code dùng ${names}, hãy theo dõi giá trị ở dòng gán và xem dòng nào đọc giá trị đó.`
+        : `Đoạn code trên là nơi bạn có thể kiểm tra giá trị hoặc cách gọi ${names}.`);
+    }
+  }
+
+  if (asksDebug) {
+    const issues = analyzeStaticIssues(req.code, req.files, problem);
+    if (req.lastError) {
+      sections.push('**Lỗi runtime / biên dịch gần nhất**', tutorCodeBlock('text', req.lastError));
+    }
     if (issues.length > 0) {
       sections.push(
         '**Phát hiện nhanh trong code hiện tại**:',
@@ -575,13 +707,13 @@ function buildBuiltinTutorResponse(
         `Không thấy lỗi cú pháp tĩnh. Bạn hãy kiểm tra kỹ công thức bài **${problem.title}**: ${problem.hints[0]}`,
       );
     }
-  } else if (/tối ưu|nhanh|vector|ngắn/.test(qLower)) {
+  } else if (/\b(?:toi uu|nhanh|vector|ngan)\b/.test(normalized)) {
     const opts = analyzeOptimizations(req.code, problem);
     sections.push(
       '**Gợi ý tối ưu**:',
       ...opts.slice(0, 2).map((o) => `- **${o.title}**: ${o.detail}`),
     );
-  } else {
+  } else if ((asksHow && !asksDifference) || (fragments.size === 0 && matchedDocs.length === 0)) {
     sections.push(
       `Với bài **#${problem.number} (${problem.title})** thuộc chương **${TOPIC_LABELS[problem.topic]}**:`,
       `- **Hướng tiếp cận chính**: ${problem.hints[0]}`,
