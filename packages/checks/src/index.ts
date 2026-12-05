@@ -12,6 +12,8 @@ export interface ProblemDef {
   level: Level;
   source: string;
   tags: string[];
+  /** bài nâng cao thuộc gói Premium */
+  premium?: boolean;
   starter: string;
   /** file hàm phụ: tên -> starter của file đó */
   functionFiles: Record<string, string>;

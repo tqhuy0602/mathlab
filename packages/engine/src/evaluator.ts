@@ -456,8 +456,11 @@ class Execution {
 
   private call(target: Callable, args: MValue[], nargout: number, pos: SourcePos, caller: Frame): MValue[] {
     this.tick(pos);
-    if (++this.callDepth > 128) this.budget.stop(pos);
+    this.callDepth++;
     try {
+      if (this.callDepth > 128) {
+        runtime('đệ quy quá sâu (vượt quá 128 tầng gọi hàm). Kiểm tra điều kiện dừng của hàm đệ quy.', pos, 'stack-overflow');
+      }
       if (target.kind === 'named') {
         const callable = this.lookup(target.name, target.frame);
         if (!callable) runtime(`không tìm thấy hàm ${target.name}.`, pos, 'undefined-variable');

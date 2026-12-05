@@ -9,7 +9,7 @@ import type { CheckSpec, FigureExpect, ProblemDef } from './index';
 const seed = 0x4d4c4142;
 const defaultTol = 1e-9;
 
-type Comparison = Pick<CheckResult, 'passed' | 'expected' | 'actual' | 'explanation' | 'hint'> & { tags?: string[] };
+type Comparison = Pick<CheckResult, 'passed' | 'expected' | 'actual' | 'explanation' | 'hint'> & { tags?: string[]; runtimeError?: string };
 type Execution = { session: Session; result: RunResult };
 type Submission = { code: string; files: Record<string, string>; budgetMs: number; isModel: boolean };
 type Context = { actual: Execution; expected: Execution; user: Submission; model: Submission; hiddenInput: boolean };
@@ -162,9 +162,17 @@ function functionCheck(spec: Extract<CheckSpec, { kind: 'function' }>, context: 
     const actual = withinBudget(context.user, timeoutMs => context.actual.session.callFunction(spec.fn, args, nargout, { ...options, timeoutMs }));
     if (!actual.ok && actual.error) {
       const error = actual.error;
+      if (error.kind === 'timeout') throw new GradingError(timeout);
       // Chi tiết lỗi có thể chứa giá trị của bộ test ẩn do mã nộp tự in vào thông báo.
-      throw new GradingError({ kind: error.kind, tag: error.tag, message: error.kind === 'timeout' ? timeout.message :
-        `Hàm ${spec.fn} gặp lỗi trong một bộ kiểm thử. Kiểm tra các trường hợp biên và số đầu ra.` });
+      const msg = `Hàm ${spec.fn} gặp lỗi trong một bộ kiểm thử. Kiểm tra các trường hợp biên và số đầu ra.`;
+      return {
+        passed: false,
+        expected: `${cases.length}/${cases.length} bộ kiểm thử đúng`,
+        actual: `${passedCases}/${cases.length} bộ kiểm thử đúng (gặp lỗi khi chạy)`,
+        explanation: msg,
+        tags: error.tag ? [error.tag] : [],
+        runtimeError: msg,
+      };
     }
     if (actual.ok && actual.outputs.length === nargout && actual.outputs.every((v, j) =>
       equalValues(v, reference.outputs[j]!, (a, b) => near(a, b, spec.tol ?? defaultTol)))) passedCases++;
@@ -289,8 +297,18 @@ function inputCheck(spec: Extract<CheckSpec, { kind: 'input' }>, context: Contex
     const reference = execute(context.model, inputs).result;
     requireRun(reference, true);
     const actual = execute(context.user, inputs).result;
-    if (!actual.ok) throw new GradingError({ kind: actual.error?.kind ?? 'internal', tag: actual.error?.tag,
-      message: actual.error?.kind === 'timeout' ? timeout.message : 'Code gặp lỗi ở một bộ dữ liệu nhập. Kiểm tra cách đọc và xử lý input.' });
+    if (!actual.ok) {
+      if (actual.error?.kind === 'timeout') throw new GradingError(timeout);
+      const msg = 'Code gặp lỗi ở một bộ dữ liệu nhập. Kiểm tra cách đọc và xử lý input.';
+      return {
+        passed: false,
+        expected: `${spec.inputSets.length} bộ dữ liệu đúng`,
+        actual: `${passedSets} bộ dữ liệu đúng (gặp lỗi khi chạy)`,
+        explanation: msg,
+        tags: actual.error?.tag ? [actual.error.tag] : [],
+        runtimeError: msg,
+      };
+    }
     if (!spec.varNames.length) {
       if (cleanOutput(actual.output) === cleanOutput(reference.output)) passedSets++;
       continue;
@@ -370,8 +388,10 @@ export function gradeProblem(problem: ProblemDef, code: string, files: Record<st
     } else requireRun(actual.result, false);
     const context: Context = { model, user, expected, actual, hiddenInput };
     let earnedWeight = 0;
+    let firstRuntimeError: string | undefined;
     const checks = specs.map((spec): CheckResult => {
-      const { tags, ...result } = compare(spec, context);
+      const { tags, runtimeError, ...result } = compare(spec, context);
+      if (runtimeError && !firstRuntimeError) firstRuntimeError = runtimeError;
       if (context.hiddenInput && ['value', 'matrix', 'symbolic', 'output', 'surface'].includes(spec.kind)) {
         delete result.expected;
         delete result.actual;
@@ -390,6 +410,7 @@ export function gradeProblem(problem: ProblemDef, code: string, files: Record<st
     const score = Math.min(9.75, Math.max(earnedWeight > 0 ? 0.25 : 0, quarter(earnedWeight / weight * 10)));
     const detail = `Xem ${failures.length} tiêu chí chưa đạt bên dưới.`;
     if (requirement) return finish('requirement', score, checks, `Chưa đúng yêu cầu. ${detail}`, tags);
+    if (!score && firstRuntimeError) return finish('runtime_error', 0, checks, firstRuntimeError, tags);
     if (!score) return finish('wrong', 0, checks, `Kết quả chưa đúng. ${detail}`, tags);
     return finish('partial', score, checks, `Gần được rồi: ${score}/10. ${detail}`, tags);
   } catch (error) {

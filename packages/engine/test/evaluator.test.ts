@@ -148,8 +148,14 @@ describe('evaluator', () => {
   it('stops when the time budget expires', () => {
     expect(run('while 1; end', { timeoutMs: 1 }).error?.kind).toBe('timeout');
   });
-  it('limits recursive calls', () => {
-    expect(run('x=f(1); function y=f(x); y=f(x); end').error?.kind).toBe('timeout');
+  it('limits recursive calls with a runtime stack-overflow error and recovers cleanly', () => {
+    const session = createSession();
+    const res = session.run('x=f(1); function y=f(x); y=f(x); end');
+    expect(res.error?.kind).toBe('runtime');
+    expect(res.error?.tag).toBe('stack-overflow');
+    expect(res.error?.message).toContain('đệ quy quá sâu');
+    // callDepth phải được giải phóng để các lệnh tiếp theo trên cùng session chạy bình thường
+    expect(session.run('z = 1 + 2;').ok).toBe(true);
   });
   it('reports matrix multiplication with a dot-operator suggestion', () => {
     expect(run('x=1:5;\ny=1:5;\n\nz=x*y;').error).toEqual({ kind: 'runtime', pos: { line: 4, col: 4 }, tag: 'dot-operator',

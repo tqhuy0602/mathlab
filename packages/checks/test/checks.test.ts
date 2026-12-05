@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import * as nodeModule from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { GradeResult } from '@mlab/schemas';
+import { CheckKind, GradeResult, TOPICS } from '@mlab/schemas';
 import { describe, expect, it } from 'vitest';
 import { check, defineChecks, grade, loadProblems, type ProblemDef } from '../src';
 
@@ -18,8 +18,14 @@ const problemFor = (solution: string, checks: ProblemDef['checks'], options: Par
 
 describe('nạp nội dung', () => {
   it('reads frontmatter and sections, sorts by number, and imports check modules', () => {
-    expect(problems.map(({ slug, number }) => [slug, number])).toEqual([['tong-chan', 1], ['ucln', 14]]);
+    expect(problems.length).toBeGreaterThanOrEqual(140);
+    expect(problems.map(p => p.number)).toEqual(problems.map((_, i) => i + 1));
+    expect(new Set(problems.map(p => p.topic))).toEqual(new Set(TOPICS));
+    expect(new Set(problems.map(p => p.level))).toEqual(new Set([1, 2, 3]));
+    expect(new Set(problems.flatMap(p => p.checks.map(c => c.kind)))).toEqual(new Set(CheckKind.options));
+    expect(sample('tong-chan').number).toBe(1);
     const p = sample('ucln');
+    expect(p.number).toBe(14);
     expect(p.statementMd).toContain('thuật toán Euclid');
     expect(p.expectedMd).toBe('`ucln(12, 18)` trả về `6`.');
     expect(p.hints).toHaveLength(3);
@@ -54,12 +60,12 @@ describe('nạp nội dung', () => {
     expect(JSON.parse(JSON.stringify(entries))).toEqual(entries);
     expect(entries[0]).toMatchObject({ kind: 'value', varName: 'S', label: 'Tổng' });
   });
-  it.skipIf(!nodeModule.registerHooks)('loads both sample files from the API runtime using tsx', () => {
+  it.skipIf(!nodeModule.registerHooks)('loads all problem files from the API runtime using tsx', () => {
     const cwd = fileURLToPath(new URL('../../../apps/api/', import.meta.url));
     const output = execFileSync(process.execPath, ['--import', 'tsx', '--input-type=module', '-e',
       'import { loadProblems } from "@mlab/checks"; const problems = await loadProblems(process.argv[1]); console.log(problems.map(p => p.slug).join(","));',
       problemsDir], { cwd, encoding: 'utf8' });
-    expect(output.trim()).toBe('tong-chan,ucln');
+    expect(output.trim().split(',')).toEqual(problems.map(p => p.slug));
   });
 });
 
@@ -170,6 +176,26 @@ describe('tiêu chí và verdict', () => {
     const result = grade(p, 'function d=f(a); error(num2str(a)); end');
     expect(result.verdict).toBe('runtime_error');
     expect(result.message).not.toContain('911');
+  });
+  it('preserves partial credit when a function check hits a runtime error in a multi-check problem', () => {
+    const p = sample('ucln');
+    const result = grade(p, 'd = ucln(12, 18);', {
+      'ucln.m': 'function d = ucln(a, b)\nwhile b > 0\n  if a == 12\n    d = 6; b = 0;\n  else\n    d = unknown_var_xyz;\n  end\nend\nend',
+    });
+    expect(result.verdict).toBe('partial');
+    expect(result.score).toBe(3);
+    expect(result.checks).toHaveLength(3);
+    expect(result.checks[0]!.passed).toBe(false);
+    expect(result.checks[1]!.passed).toBe(true);
+  });
+  it('classifies infinite recursion as runtime_error instead of 5s while-loop timeout', () => {
+    const p = sample('ucln');
+    const result = grade(p, 'd = ucln(12, 18);', {
+      'ucln.m': 'function d = ucln(a, b)\nd = ucln(a, b);\nend',
+    });
+    expect(result.verdict).toBe('runtime_error');
+    expect(result.message).toContain('đệ quy quá sâu');
+    expect(result.message).not.toContain('while');
   });
   it('uses the same seeded rand and randn values in both executions', () => {
     const p = problemFor('A=[rand(1,3),randn(1,3)];', [check.matrix('A', { weight: 1 })]);

@@ -6,18 +6,18 @@ import matter from 'gray-matter';
 import { CheckKind, Level, Topic } from '@mlab/schemas';
 import type { CheckSpec, ProblemDef } from './index';
 
-type Metadata = Pick<ProblemDef, 'title' | 'topic' | 'level' | 'number' | 'source' | 'tags' | 'starter' | 'functionFiles'>;
+type Metadata = Pick<ProblemDef, 'title' | 'topic' | 'level' | 'number' | 'source' | 'tags' | 'premium' | 'starter' | 'functionFiles'>;
 
 function metadata(raw: Record<string, unknown>, slug: string): Metadata {
-  const { title, number, source, tags = [], starter = '', functionFiles = {} } = raw;
+  const { title, number, source, tags = [], premium = false, starter = '', functionFiles = {} } = raw;
   if (raw.slug !== slug || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || typeof title !== 'string' || !title.trim() ||
       typeof number !== 'number' || !Number.isSafeInteger(number) || number < 1 || typeof source !== 'string' ||
-      !Array.isArray(tags) || !tags.every(tag => typeof tag === 'string') || typeof starter !== 'string' ||
+      !Array.isArray(tags) || !tags.every(tag => typeof tag === 'string') || typeof premium !== 'boolean' || typeof starter !== 'string' ||
       !functionFiles || typeof functionFiles !== 'object' || Array.isArray(functionFiles) ||
       !Object.entries(functionFiles).every(([name, text]) => /^[A-Za-z_]\w*\.m$/.test(name) && typeof text === 'string')) {
     throw new Error(`Frontmatter của bài ${slug} chưa hợp lệ.`);
   }
-  return { title, number, source, tags, starter, functionFiles: functionFiles as Record<string, string>,
+  return { title, number, source, tags, premium, starter, functionFiles: functionFiles as Record<string, string>,
     topic: Topic.parse(raw.topic), level: Level.parse(raw.level) };
 }
 
