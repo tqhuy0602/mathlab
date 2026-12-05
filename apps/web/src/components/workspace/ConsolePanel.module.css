@@ -1,24 +1,118 @@
 .header {
   display: flex;
   align-items: center;
-  flex: 0 0 40px;
+  height: 38px;
+  flex: 0 0 38px;
   min-width: 0;
-  gap: var(--space-1);
-  padding-right: var(--space-2);
-  border-bottom: 1px solid var(--border);
+  gap: 6px;
+  padding: 0 6px 0 8px;
+  background: var(--ws-panel-head);
+  border-bottom: 1px solid var(--ws-panel-border);
 }
 
-.tabs:global(.ui-tabs-list) {
+.tabs:global(.ui-tabs-list),
+.tabs:global(.ui-tabs-list[data-variant='underline']) {
+  display: flex;
+  align-items: center;
   flex: 1 1 auto;
   min-width: 0;
-  height: 39px;
-  border-bottom: 0;
+  height: 100%;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   scrollbar-width: none;
 }
 
-.tabs button {
-  height: 39px;
+.tabBtn {
+  height: 28px !important;
   flex: none;
+  padding: 0 10px !important;
+  border: 1px solid transparent;
+  border-radius: 6px !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  line-height: 1;
+  gap: 6px !important;
+  color: var(--text-2);
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease !important;
+}
+
+.tabBtn::after {
+  display: none !important;
+}
+
+.tabBtn:hover {
+  background: var(--ws-panel-hover);
+  color: var(--text-1);
+}
+
+.tabBtn[data-state='active'] {
+  color: var(--text-1);
+  font-weight: 600 !important;
+  background: var(--ws-panel);
+  border-color: var(--ws-panel-border);
+}
+
+.tabBtn[data-state='active'] > .iconGrade {
+  color: var(--ws-accent-green);
+}
+
+.tabBtn[data-state='active'] > .iconCmd {
+  color: #10b981;
+}
+
+.tabBtn[data-state='active'] > .iconFig {
+  color: #3b82f6;
+}
+
+.tabBtn[data-state='active'] > .iconWs {
+  color: #f59e0b;
+}
+
+.tabBtn[data-state='active'] > .iconInput {
+  color: #06b6d4;
+}
+
+.iconGrade {
+  color: var(--ws-accent-green);
+}
+
+.iconCmd {
+  color: #10b981;
+}
+
+.iconFig {
+  color: #3b82f6;
+}
+
+.iconWs {
+  color: #f59e0b;
+}
+
+.iconInput {
+  color: #06b6d4;
+}
+
+.quietEmpty {
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+  padding: var(--space-4);
+  text-align: center;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.quietEmpty p {
+  margin: 0;
+}
+
+.quietEmpty strong {
+  color: var(--text-1);
 }
 
 @media (width < 768px) {
@@ -47,6 +141,18 @@
   min-height: 0;
   padding: var(--space-3);
   overflow: auto;
+  animation: consoleFade 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes consoleFade {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .scroll:focus-visible {
@@ -231,10 +337,6 @@
   overflow-wrap: anywhere;
   text-align: start;
   cursor: pointer;
-}
-
-.variableButton:hover {
-  text-decoration: underline;
 }
 
 .variableCard {

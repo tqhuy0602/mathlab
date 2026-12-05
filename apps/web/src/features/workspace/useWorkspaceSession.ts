@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { EngineError, RunResult } from '@mlab/engine';
 import type { Submission } from '@mlab/schemas';
@@ -15,10 +15,12 @@ import { useWorkspaceShortcuts } from './useWorkspaceShortcuts';
 
 export type MobileView = 'statement' | 'editor' | 'console';
 export type TabletView = 'statement' | 'code';
-export type ProblemTab = 'statement' | 'solution' | 'submissions';
+export type ProblemTab = 'statement' | 'solution' | 'submissions' | 'ai';
 
 export function useWorkspaceSession() {
   const { slug = '' } = useParams();
+  const { hash } = useLocation();
+  const openTutor = hash === '#ai-tutor';
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: me } = useMe();
@@ -44,19 +46,23 @@ export function useWorkspaceSession() {
     data: problem,
     isLoading: loadingProblem,
     isError: problemError,
+    error: problemErrorObj,
   } = useQuery({
     queryKey: ['problem', slug],
     queryFn: () => api.getProblem(slug),
     enabled: Boolean(slug),
+    retry: (failureCount, err) =>
+      !(err instanceof ApiClientError && (err.status === 403 || err.status === 404)) &&
+      failureCount < 1,
   });
 
   const document = useWorkspaceDocument(slug, problem);
-  const { code, files } = document;
+  const { code, files, isHydrated, flushDraft } = document;
 
-  const { data: submissionsList, refetch: refetchSubmissions } = useQuery({
+  const { data: submissionsList } = useQuery({
     queryKey: ['problem-submissions', slug],
     queryFn: () => api.listProblemSubmissions(slug),
-    enabled: Boolean(slug),
+    enabled: Boolean(slug && problem),
   });
 
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -68,10 +74,10 @@ export function useWorkspaceSession() {
   });
 
   // Left & console panel state
-  const [leftTab, setLeftTab] = useState<ProblemTab>('statement');
+  const [leftTab, setLeftTab] = useState<ProblemTab>(openTutor ? 'ai' : 'statement');
   const [consoleTab, setConsoleTab] = useState<ConsoleTabId>('command');
-  const [mobileView, setMobileView] = useState<MobileView>('editor');
-  const [tabletView, setTabletView] = useState<TabletView>('code');
+  const [mobileView, setMobileView] = useState<MobileView>(openTutor ? 'statement' : 'editor');
+  const [tabletView, setTabletView] = useState<TabletView>(openTutor ? 'statement' : 'code');
   const [viewportWidth, setViewportWidth] = useState<number>(() =>
     typeof window !== 'undefined' ? window.innerWidth : 1280,
   );
@@ -91,14 +97,20 @@ export function useWorkspaceSession() {
   const [inputs, setInputs] = useState<string[]>(['']);
   const [submitting, setSubmitting] = useState(false);
   const [latestSubmission, setLatestSubmission] = useState<Submission | null>(null);
+  const activeSlugRef = useRef(slug);
+  activeSlugRef.current = slug;
+  const submitLockRef = useRef(false);
+  const submitReqIdRef = useRef(0);
 
   // Dialogs & widgets
   const [unlockSolutionConfirm, setUnlockSolutionConfirm] = useState(false);
   const [unlockingSolution, setUnlockingSolution] = useState(false);
   const [unlockingHint, setUnlockingHint] = useState<number | null>(null);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [subDetailOpen, setSubDetailOpen] = useState(false);
   const [selectedSubmission, setSelectedSubmission] = useState<Submission | null>(null);
   const [loadingSubDetail, setLoadingSubDetail] = useState(false);
+  const subDetailReqRef = useRef(0);
 
   // Responsive listener
   useEffect(() => {
@@ -119,7 +131,13 @@ export function useWorkspaceSession() {
 
   // Reset per-problem UI state on slug change
   useEffect(() => {
-    setLeftTab('statement');
+    submitReqIdRef.current++;
+    submitLockRef.current = false;
+    setSubmitting(false);
+    subDetailReqRef.current++;
+    setSubDetailOpen(false);
+    setSelectedSubmission(null);
+    setLoadingSubDetail(false);
     setRunResult(null);
     setScriptDiagnostic(null);
     setCommandTranscript('');
@@ -127,6 +145,14 @@ export function useWorkspaceSession() {
     setInputs(['']);
     setFocusMode(false);
   }, [slug, setFocusMode]);
+
+  useEffect(() => {
+    setLeftTab(openTutor ? 'ai' : 'statement');
+    if (openTutor) {
+      setMobileView('statement');
+      setTabletView('statement');
+    }
+  }, [slug, openTutor]);
 
   const showInputTab = useMemo(() => {
     if (problem?.usesInput) return true;
@@ -188,45 +214,75 @@ export function useWorkspaceSession() {
   );
 
   const handleSubmit = useCallback(async () => {
-    if (!problem || submitting) return;
+    if (!problem || !isHydrated || submitLockRef.current) return;
+
+    const hasAnyCode =
+      code.trim().length > 0 ||
+      Object.values(files).some((content) => content.trim().length > 0);
+    if (!hasAnyCode) {
+      toast({
+        title: 'Chưa có mã nguồn để nộp',
+        description: 'Hãy viết mã MATLAB trước khi nộp bài.',
+        variant: 'warn',
+      });
+      return;
+    }
+
+    submitLockRef.current = true;
+    const reqId = ++submitReqIdRef.current;
+    const targetSlug = problem.slug;
+
     setSubmitting(true);
     setConsoleCollapsed(false);
     setConsoleTab('grade');
     if (isMobile) setMobileView('console');
     if (isTablet) setTabletView('code');
 
+    // Lưu ngay bản nháp hiện tại để tránh mất code nếu người dùng chuyển bài ngay sau khi nộp
+    void flushDraft();
+
     try {
-      const sub = await api.submit({ slug: problem.slug, code, files });
-      setLatestSubmission(sub);
+      const sub = await api.submit({ slug: targetSlug, code, files });
+      const isCurrent = reqId === submitReqIdRef.current && activeSlugRef.current === targetSlug;
+      if (isCurrent) {
+        setLatestSubmission(sub);
+      }
+
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['problem', problem.slug] }),
+        queryClient.invalidateQueries({ queryKey: ['problem', targetSlug] }),
+        queryClient.invalidateQueries({ queryKey: ['problem-submissions', targetSlug] }),
         queryClient.invalidateQueries({ queryKey: ['problems'] }),
+        queryClient.invalidateQueries({ queryKey: ['analytics'] }),
         queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY }),
-        refetchSubmissions(),
       ]);
 
-      if (sub.result?.verdict === 'accepted') {
+      if (isCurrent && sub.result?.verdict === 'accepted') {
         toast({
           title: sub.xpAwarded > 0 ? `Đúng rồi! +${sub.xpAwarded} XP` : 'Đúng rồi! 10/10 điểm',
           variant: 'ok',
         });
       }
     } catch (err) {
-      toast({
-        title: 'Không thể nộp bài',
-        description: err instanceof ApiClientError ? err.message : 'Vui lòng thử lại sau.',
-        variant: 'bad',
-      });
+      if (reqId === submitReqIdRef.current && activeSlugRef.current === targetSlug) {
+        toast({
+          title: 'Không thể nộp bài',
+          description: err instanceof ApiClientError ? err.message : 'Vui lòng thử lại sau.',
+          variant: 'bad',
+        });
+      }
     } finally {
-      setSubmitting(false);
+      if (reqId === submitReqIdRef.current) {
+        submitLockRef.current = false;
+        setSubmitting(false);
+      }
     }
   }, [
     problem,
-    submitting,
+    isHydrated,
     code,
     files,
+    flushDraft,
     queryClient,
-    refetchSubmissions,
     setConsoleCollapsed,
     isMobile,
     isTablet,
@@ -272,8 +328,9 @@ export function useWorkspaceSession() {
   const handleRandomNav = async () => {
     try {
       const list = await api.listProblems({});
-      const others = list.items.filter((p) => p.slug !== slug);
-      const pool = others.length > 0 ? others : list.items;
+      const unlocked = list.items.filter((p) => !p.locked);
+      const others = unlocked.filter((p) => p.slug !== slug);
+      const pool = others.length > 0 ? others : unlocked;
       const picked = pool[Math.floor(Math.random() * pool.length)];
       if (picked) navigate(`/problems/${picked.slug}`);
     } catch {
@@ -281,19 +338,34 @@ export function useWorkspaceSession() {
     }
   };
 
+  const closeSubmissionDetail = useCallback(() => {
+    subDetailReqRef.current++;
+    setSubDetailOpen(false);
+    setSelectedSubmission(null);
+    setLoadingSubDetail(false);
+  }, []);
+
   const openSubmissionDetail = async (id: string) => {
+    const reqId = ++subDetailReqRef.current;
+    setSubDetailOpen(true);
+    setSelectedSubmission(null);
     setLoadingSubDetail(true);
     try {
       const detail = await api.getSubmission(id);
+      if (reqId !== subDetailReqRef.current) return;
       setSelectedSubmission(detail);
     } catch (err) {
+      if (reqId !== subDetailReqRef.current) return;
+      setSubDetailOpen(false);
       toast({
         title: 'Không thể tải bài nộp',
         description: err instanceof ApiClientError ? err.message : undefined,
         variant: 'bad',
       });
     } finally {
-      setLoadingSubDetail(false);
+      if (reqId === subDetailReqRef.current) {
+        setLoadingSubDetail(false);
+      }
     }
   };
 
@@ -322,7 +394,7 @@ export function useWorkspaceSession() {
 
   const loadSubmission = (submission: Submission) => {
     document.loadSubmission(submission);
-    setSelectedSubmission(null);
+    closeSubmissionDetail();
   };
 
   return {
@@ -333,6 +405,7 @@ export function useWorkspaceSession() {
     problem,
     loadingProblem,
     problemError,
+    problemErrorObj,
     submissionsList,
     drawerOpen,
     setDrawerOpen,
@@ -382,8 +455,9 @@ export function useWorkspaceSession() {
     openSolutionTab,
     shortcutsOpen,
     setShortcutsOpen,
+    subDetailOpen,
     selectedSubmission,
-    setSelectedSubmission,
+    closeSubmissionDetail,
     loadingSubDetail,
     openSubmissionDetail,
   };

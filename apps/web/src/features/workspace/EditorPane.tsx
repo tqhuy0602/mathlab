@@ -1,21 +1,29 @@
-import { focusDialogContent } from './dialogFocus';
 import { useRef } from 'react';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import {
+  Braces,
+  Code2,
   FileCode2,
   Keyboard,
   Maximize2,
   Minimize2,
   MoreHorizontal,
   RotateCcw,
-  Sparkles,
 } from 'lucide-react';
+import { ENGINE_VERSION } from '@mlab/engine';
 import { MatlabEditor, type MatlabEditorProps } from '../../components/workspace/MatlabEditor';
 import { Button, Dialog, IconButton, Tabs } from '../../ui';
+import { focusDialogContent } from './dialogFocus';
 import styles from './EditorPane.module.css';
 import layout from './Workspace.module.css';
 
 const mobileSymbols = [';', '(', ')', '[', ']', '.', '*', '^', "'", ':', '=', '%'];
+
+const draftLabels = {
+  saved: 'Đã lưu',
+  saving: 'Đang lưu...',
+  dirty: 'Chưa lưu',
+};
 
 interface EditorPaneProps extends Pick<
   MatlabEditorProps,
@@ -33,6 +41,9 @@ interface EditorPaneProps extends Pick<
   onResetConfirmChange: (open: boolean) => void;
   onReset: () => void;
   onOpenShortcuts: (trigger: HTMLButtonElement | null) => void;
+  draft: keyof typeof draftLabels;
+  cursor: { line: number; col: number };
+  durationMs?: number;
 }
 
 export function EditorPane({
@@ -48,6 +59,9 @@ export function EditorPane({
   onResetConfirmChange,
   onReset,
   onOpenShortcuts,
+  draft,
+  cursor,
+  durationMs,
   ...editor
 }: EditorPaneProps) {
   const insertSymbolRef = useRef<((text: string) => void) | null>(null);
@@ -55,15 +69,31 @@ export function EditorPane({
 
   return (
     <Tabs.Root value={file} onValueChange={onFileChange} className={layout.pane}>
-      <div className={styles.header}>
+      <div className={styles.cardHeader}>
+        <div className={styles.codeLabel}>
+          <Code2 size={15} strokeWidth={2.2} className={styles.codeIcon} aria-hidden />
+          <span>Code</span>
+        </div>
+        <span className={styles.headSep} aria-hidden />
         <Tabs.List aria-label="Tệp mã nguồn" className={styles.files}>
           {filenames.map((name) => (
             <Tabs.Trigger value={name} key={name} className={styles.fileTab}>
-              <FileCode2 size={14} strokeWidth={1.75} aria-hidden />
+              <FileCode2 size={13} strokeWidth={1.85} aria-hidden />
               {name}
             </Tabs.Trigger>
           ))}
         </Tabs.List>
+      </div>
+
+      <div className={styles.subToolbar}>
+        <div className={styles.langGroup}>
+          <span className={styles.langPill}>MATLAB</span>
+          <span className={styles.autoTag}>
+            <span className={styles.autoDot} aria-hidden />
+            Tự động lưu
+          </span>
+        </div>
+
         <div className={styles.toolbar} role="group" aria-label="Công cụ soạn thảo">
           <IconButton
             aria-label="Định dạng mã"
@@ -71,12 +101,13 @@ export function EditorPane({
             size="sm"
             onClick={onFormat}
           >
-            <Sparkles size={16} strokeWidth={1.75} aria-hidden />
+            <Braces size={15} strokeWidth={1.85} aria-hidden />
           </IconButton>
+
           <Dialog.Root open={resetConfirm} onOpenChange={onResetConfirmChange}>
             <Dialog.Trigger asChild>
-              <IconButton aria-label="Khôi phục mã ban đầu" size="sm">
-                <RotateCcw size={16} strokeWidth={1.75} aria-hidden />
+              <IconButton aria-label="Khôi phục mã ban đầu" tooltip="Khôi phục mã ban đầu" size="sm">
+                <RotateCcw size={15} strokeWidth={1.85} aria-hidden />
               </IconButton>
             </Dialog.Trigger>
             <Dialog.Content
@@ -103,16 +134,16 @@ export function EditorPane({
             onClick={onToggleFocusMode}
           >
             {focusMode ? (
-              <Minimize2 size={16} strokeWidth={1.75} aria-hidden />
+              <Minimize2 size={15} strokeWidth={1.85} aria-hidden />
             ) : (
-              <Maximize2 size={16} strokeWidth={1.75} aria-hidden />
+              <Maximize2 size={15} strokeWidth={1.85} aria-hidden />
             )}
           </IconButton>
 
           <Menu.Root>
             <Menu.Trigger asChild>
               <IconButton aria-label="Tùy chọn trình soạn thảo" size="sm" ref={menuRef}>
-                <MoreHorizontal size={16} strokeWidth={1.75} aria-hidden />
+                <MoreHorizontal size={15} strokeWidth={1.85} aria-hidden />
               </IconButton>
             </Menu.Trigger>
             <Menu.Portal>
@@ -154,6 +185,27 @@ export function EditorPane({
           ))}
         </div>
       </Tabs.Content>
+
+      <div className={styles.editorFooter}>
+        <div className={styles.footerLeft}>
+          <span className={styles.draftBadge} data-draft={draft} role="status">
+            <span className={styles.draftDot} aria-hidden />
+            {draftLabels[draft]}
+          </span>
+          {durationMs !== undefined && (
+            <span className={styles.footerMeta}>· Chạy {Math.round(durationMs)} ms</span>
+          )}
+        </div>
+        <div className={styles.footerRight}>
+          <span className={styles.engineTag}>Engine {ENGINE_VERSION}</span>
+          <span className={styles.engineTag} aria-hidden>
+            ·
+          </span>
+          <span className={styles.cursorPos}>
+            Ln {cursor.line}, Col {cursor.col}
+          </span>
+        </div>
+      </div>
     </Tabs.Root>
   );
 }

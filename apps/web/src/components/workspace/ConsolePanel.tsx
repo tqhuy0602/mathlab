@@ -115,13 +115,9 @@ function GradePanel({
   }
   if (!submission?.result) {
     return (
-      <EmptyState
-        compact
-        illustration="matrix-brackets"
-        className={styles.empty}
-        title="Chưa có kết quả chấm"
-        description="Nhấn Nộp bài (Ctrl Shift Enter) để chấm với bộ test trên máy chủ."
-      />
+      <div className={styles.quietEmpty}>
+        <p>Nhấn <strong>Nộp bài</strong> để chấm bài với bộ test tự động.</p>
+      </div>
     );
   }
   return (
@@ -321,23 +317,28 @@ export function ConsolePanel({
     >
       <div className={styles.header}>
         <Tabs.List className={styles.tabs} aria-label="Bảng kết quả" ref={tabList}>
-          <Tabs.Trigger value="grade">
-            <CheckSquare size={14} strokeWidth={1.75} aria-hidden /> Kết quả chấm
+          <Tabs.Trigger value="grade" className={styles.tabBtn}>
+            <CheckSquare size={14} strokeWidth={2} className={styles.iconGrade} aria-hidden />
+            <span>Kết quả chấm</span>
           </Tabs.Trigger>
-          <Tabs.Trigger value="command">
-            <Terminal size={14} strokeWidth={1.75} aria-hidden /> Command Window
+          <Tabs.Trigger value="command" className={styles.tabBtn}>
+            <Terminal size={14} strokeWidth={2} className={styles.iconCmd} aria-hidden />
+            <span>Command Window</span>
           </Tabs.Trigger>
-          <Tabs.Trigger value="figure">
-            <BarChart2 size={14} strokeWidth={1.75} aria-hidden /> Figure
+          <Tabs.Trigger value="figure" className={styles.tabBtn}>
+            <BarChart2 size={14} strokeWidth={2} className={styles.iconFig} aria-hidden />
+            <span>Figure</span>
             {figures.length > 0 && <Tabs.Badge>{figures.length}</Tabs.Badge>}
           </Tabs.Trigger>
-          <Tabs.Trigger value="workspace">
-            <Database size={14} strokeWidth={1.75} aria-hidden /> Workspace
+          <Tabs.Trigger value="workspace" className={styles.tabBtn}>
+            <Database size={14} strokeWidth={2} className={styles.iconWs} aria-hidden />
+            <span>Workspace</span>
             {workspace.length > 0 && <Tabs.Badge>{workspace.length}</Tabs.Badge>}
           </Tabs.Trigger>
           {showInputTab && (
-            <Tabs.Trigger value="input">
-              <Keyboard size={14} strokeWidth={1.75} aria-hidden /> Input
+            <Tabs.Trigger value="input" className={styles.tabBtn}>
+              <Keyboard size={14} strokeWidth={2} className={styles.iconInput} aria-hidden />
+              <span>Input</span>
             </Tabs.Trigger>
           )}
         </Tabs.List>

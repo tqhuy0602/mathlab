@@ -5,18 +5,21 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  CloudUpload,
+  Crown,
   List,
+  Loader2,
   Moon,
   MoreHorizontal,
   Play,
-  Send,
   Shuffle,
+  Sparkles,
   Square,
   Sun,
   Zap,
 } from 'lucide-react';
 import { useThemeStore } from '../../stores/themeStore';
-import { Badge, BrandMark, Button, Dialog, IconButton } from '../../ui';
+import { BrandMark, Dialog, IconButton, Tooltip } from '../../ui';
 import { ThemeMenuOptions } from '../../ui/AvatarMenu';
 import styles from './Workspace.module.css';
 
@@ -25,16 +28,20 @@ interface TopBarProps {
   mobile: boolean;
   tabletSwitch?: ReactNode;
   xp?: number;
+  isPremium?: boolean;
+  aiActive?: boolean;
   prevSlug: string | null;
   nextSlug: string | null;
   running: boolean;
   submitting: boolean;
+  submitDisabled?: boolean;
   onOpenDrawer: () => void;
   onNavigate: (slug: string) => void;
   onRandom: () => void;
   onRun: () => void;
   onStop: () => void;
   onSubmit: () => void;
+  onToggleAi?: () => void;
   mobileMenuRef: Ref<HTMLButtonElement>;
 }
 
@@ -59,10 +66,10 @@ function WorkspaceThemeMenu({
       <Menu.Trigger asChild>
         <IconButton
           aria-label={mobile ? 'Menu điều hướng bài tập' : label}
-          size={mobile ? 'sm' : 'md'}
+          size="sm"
           ref={mobile ? mobileMenuRef : undefined}
         >
-          <TriggerIcon size={18} strokeWidth={1.75} aria-hidden />
+          <TriggerIcon size={17} strokeWidth={1.75} aria-hidden />
         </IconButton>
       </Menu.Trigger>
       <Menu.Portal>
@@ -93,16 +100,20 @@ export function TopBar({
   mobile,
   tabletSwitch,
   xp,
+  isPremium = false,
+  aiActive = false,
   prevSlug,
   nextSlug,
   running,
   submitting,
+  submitDisabled = false,
   onOpenDrawer,
   onNavigate,
   onRandom,
   onRun,
   onStop,
   onSubmit,
+  onToggleAi,
   mobileMenuRef,
 }: TopBarProps) {
   const [timerRunning, setTimerRunning] = useState(false);
@@ -124,9 +135,12 @@ export function TopBar({
   return (
     <header className={styles.topBar}>
       <div className={styles.navGroup}>
-        <Link to="/problems" className={styles.logo} aria-label="Về ngân hàng bài">
-          <BrandMark aria-hidden />
-        </Link>
+        <Tooltip content="Về ngân hàng bài">
+          <Link to="/problems" className={styles.logo} aria-label="Về ngân hàng bài">
+            <BrandMark aria-hidden />
+          </Link>
+        </Tooltip>
+
         {mobile ? (
           <WorkspaceThemeMenu
             mobileMenuRef={mobileMenuRef}
@@ -153,87 +167,133 @@ export function TopBar({
           />
         ) : (
           <>
+            <span className={styles.navDivider} aria-hidden />
             <Dialog.Trigger asChild>
-              <Button size="sm" variant="ghost" icon={<List size={16} strokeWidth={1.75} />}>
-                Danh sách
-              </Button>
+              <button type="button" className={styles.listBtn}>
+                <List size={15} strokeWidth={1.9} aria-hidden />
+                <span>Danh sách bài</span>
+              </button>
             </Dialog.Trigger>
             <div className={styles.navArrows}>
-              <IconButton
-                aria-label="Bài trước"
-                tooltip="Bài trước (Alt ←)"
-                size="sm"
-                disabled={!prevSlug}
-                onClick={previous}
-              >
-                <ChevronLeft size={16} strokeWidth={1.75} aria-hidden />
-              </IconButton>
-              <IconButton
-                aria-label="Bài tiếp theo"
-                tooltip="Bài tiếp theo (Alt →)"
-                size="sm"
-                disabled={!nextSlug}
-                onClick={next}
-              >
-                <ChevronRight size={16} strokeWidth={1.75} aria-hidden />
-              </IconButton>
-              <IconButton aria-label="Bài ngẫu nhiên" size="sm" onClick={onRandom}>
-                <Shuffle size={16} strokeWidth={1.75} aria-hidden />
-              </IconButton>
+              <Tooltip content="Bài trước (Alt ←)">
+                <button
+                  type="button"
+                  className={styles.navIconBtn}
+                  aria-label="Bài trước"
+                  disabled={!prevSlug}
+                  onClick={previous}
+                >
+                  <ChevronLeft size={16} strokeWidth={1.9} aria-hidden />
+                </button>
+              </Tooltip>
+              <Tooltip content="Bài tiếp theo (Alt →)">
+                <button
+                  type="button"
+                  className={styles.navIconBtn}
+                  aria-label="Bài tiếp theo"
+                  disabled={!nextSlug}
+                  onClick={next}
+                >
+                  <ChevronRight size={16} strokeWidth={1.9} aria-hidden />
+                </button>
+              </Tooltip>
+              <Tooltip content="Bài ngẫu nhiên">
+                <button
+                  type="button"
+                  className={styles.navIconBtn}
+                  aria-label="Bài ngẫu nhiên"
+                  onClick={onRandom}
+                >
+                  <Shuffle size={15} strokeWidth={1.9} aria-hidden />
+                </button>
+              </Tooltip>
             </div>
             {tabletSwitch}
           </>
         )}
       </div>
 
-      <div className={styles.runActions}>
-        <Button
-          size="sm"
-          variant={running ? 'danger' : 'secondary'}
-          icon={
-            running ? <Square size={14} strokeWidth={2} /> : <Play size={14} strokeWidth={1.75} />
-          }
-          onClick={running ? onStop : onRun}
-          title={running ? 'Dừng chạy (Esc)' : 'Chạy trong trình duyệt (Ctrl Enter)'}
-        >
-          {running ? 'Dừng' : 'Chạy'}
-        </Button>
-        <Button
-          size="sm"
-          variant="primary"
-          loading={submitting}
-          icon={<Send size={14} strokeWidth={1.75} />}
-          onClick={onSubmit}
-          title="Nộp bài chấm trên máy chủ (Ctrl Shift Enter)"
-        >
-          Nộp bài
-        </Button>
+      <div className={styles.runCluster}>
+        <div className={styles.actionPill}>
+          <Tooltip content={running ? 'Dừng chạy (Esc)' : 'Chạy trong trình duyệt (Ctrl Enter)'}>
+            <button
+              type="button"
+              className={styles.runBtn}
+              data-running={running}
+              onClick={running ? onStop : onRun}
+            >
+              {running ? (
+                <Square size={13} fill="currentColor" strokeWidth={2} aria-hidden />
+              ) : (
+                <Play size={14} fill="currentColor" strokeWidth={1.75} aria-hidden />
+              )}
+              <span>{running ? 'Dừng' : 'Chạy'}</span>
+            </button>
+          </Tooltip>
+          <span className={styles.actionSep} aria-hidden />
+          <Tooltip content="Nộp bài chấm trên máy chủ (Ctrl Shift Enter)">
+            <button
+              type="button"
+              className={styles.submitBtn}
+              disabled={submitting || submitDisabled}
+              onClick={onSubmit}
+            >
+              {submitting ? (
+                <Loader2 size={15} className="spin" strokeWidth={2} aria-hidden />
+              ) : (
+                <CloudUpload size={15} strokeWidth={2} aria-hidden />
+              )}
+              <span>{submitting ? 'Đang chấm...' : 'Nộp bài'}</span>
+            </button>
+          </Tooltip>
+        </div>
+
+        {onToggleAi && (
+          <Tooltip content="Mở trợ lý AI Tutor MATLAB">
+            <button
+              type="button"
+              className={styles.aiQuickBtn}
+              aria-label="Mở AI Tutor"
+              aria-pressed={aiActive}
+              onClick={onToggleAi}
+            >
+              <Sparkles size={15} strokeWidth={2} aria-hidden />
+            </button>
+          </Tooltip>
+        )}
       </div>
 
       {!mobile && (
         <div className={styles.accountGroup}>
-          <Button
-            size="sm"
-            variant="ghost"
-            className={styles.timer}
-            icon={<Clock size={14} strokeWidth={1.75} />}
-            onClick={() => setTimerRunning((v) => !v)}
-            onDoubleClick={() => {
-              setTimerRunning(false);
-              setElapsedSec(0);
-            }}
-            title="Bấm để bật hoặc tạm dừng, nhấp đúp để đặt lại"
-            aria-label={`Đồng hồ bấm giờ ${minutes}:${seconds}`}
-            aria-pressed={timerRunning}
-          >
-            {minutes}:{seconds}
-          </Button>
+          <Tooltip content="Bấm để bật/tạm dừng, nhấp đúp để đặt lại">
+            <button
+              type="button"
+              className={styles.timerBtn}
+              onClick={() => setTimerRunning((v) => !v)}
+              onDoubleClick={() => {
+                setTimerRunning(false);
+                setElapsedSec(0);
+              }}
+              aria-label={`Đồng hồ bấm giờ ${minutes}:${seconds}`}
+              aria-pressed={timerRunning}
+            >
+              <Clock size={13} strokeWidth={1.9} aria-hidden />
+              <span>
+                {minutes}:{seconds}
+              </span>
+            </button>
+          </Tooltip>
           {xp !== undefined && (
-            <Badge variant="brand" className={styles.xp}>
-              <Zap size={14} strokeWidth={1.75} aria-hidden /> {xp} XP
-            </Badge>
+            <span className={styles.xpPill} title="Tổng điểm kinh nghiệm">
+              <Zap size={13} strokeWidth={2} aria-hidden />
+              {xp} XP
+            </span>
           )}
           <WorkspaceThemeMenu mobileMenuRef={mobileMenuRef} />
+          <Link to="/premium" className={styles.premiumTopLink}>
+            <Crown size={13} strokeWidth={2.1} aria-hidden />
+            <span>{isPremium ? 'PRO' : 'Premium'}</span>
+          </Link>
         </div>
       )}
     </header>

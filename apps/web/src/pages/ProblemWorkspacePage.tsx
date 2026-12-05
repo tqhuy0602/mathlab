@@ -1,10 +1,12 @@
 import { useRef } from 'react';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, ArrowLeft } from 'lucide-react';
+import { AppShell } from '../components/AppShell';
+import { PremiumGate } from '../components/PremiumGate';
 import { SplitPane } from '../components/SplitPane';
+import { ApiClientError } from '../lib/api';
 import { ConsolePanel } from '../components/workspace/ConsolePanel';
 import { EditorPane } from '../features/workspace/EditorPane';
 import { ProblemPane } from '../features/workspace/ProblemPane';
-import { StatusBar } from '../features/workspace/StatusBar';
 import { TopBar } from '../features/workspace/TopBar';
 import {
   ProblemDrawer,
@@ -45,8 +47,39 @@ export function ProblemWorkspacePage() {
             <Skeleton />
           </div>
         </div>
-        <Skeleton className={styles.loadingStatus} />
       </div>
+    );
+  }
+
+  if (
+    session.problemError &&
+    session.problemErrorObj instanceof ApiClientError &&
+    session.problemErrorObj.code === 'PREMIUM_REQUIRED'
+  ) {
+    return (
+      <AppShell>
+        <div style={{ marginBottom: 'var(--space-4)' }}>
+          <Button
+            size="sm"
+            variant="ghost"
+            icon={<ArrowLeft size={15} strokeWidth={1.75} aria-hidden />}
+            onClick={() => navigate('/problems')}
+          >
+            Về ngân hàng bài
+          </Button>
+        </div>
+        <PremiumGate
+          featureName="Kho bài tập nâng cao (20 bài Khó)"
+          headline="Bài tập nâng cao này dành riêng cho gói Premium"
+          description="Đăng ký MATLAB Lab Premium để mở khóa toàn bộ 20 bài khó chuyên sâu (đề cuối kỳ, mặt cong 3D tham số, Symbolic Jacobi/Laplace/Taylor, giải tích số & thuật toán lặp) cùng AI Tutor, Thi thử và Phân tích học tập."
+          bullets={[
+            'Mở khóa toàn bộ 20 bài nâng cao (Khó) kèm bộ test & lời giải chi tiết',
+            'AI Tutor phân tích thuật toán, soi lỗi & tối ưu code ngay trong Workspace',
+            'Exam Simulation mô phỏng thi thực hành giới hạn thời gian & chấm tự động',
+            'Advanced Learning Analytics theo dõi tiến độ 7 chương & đề xuất bài tập cá nhân hóa',
+          ]}
+        />
+      </AppShell>
     );
   }
 
@@ -86,6 +119,11 @@ export function ProblemWorkspacePage() {
       onSolutionConfirmChange={session.setUnlockSolutionConfirm}
       unlockingSolution={session.unlockingSolution}
       onUnlockSolution={session.handleUnlockSolution}
+      isPremium={Boolean(session.me?.isPremium)}
+      code={session.code}
+      files={session.files}
+      runResult={session.runResult}
+      latestSubmission={session.latestSubmission}
     />
   );
   const editor = (
@@ -111,6 +149,9 @@ export function ProblemWorkspacePage() {
         dialogInvoker.current = trigger;
         session.setShortcutsOpen(true);
       }}
+      draft={session.draftState}
+      cursor={session.cursor}
+      durationMs={session.runResult?.durationMs}
     />
   );
   const consolePane = (
@@ -184,16 +225,24 @@ export function ProblemWorkspacePage() {
             ) : undefined
           }
           xp={isTablet ? undefined : session.me?.xp}
+          isPremium={Boolean(session.me?.isPremium)}
+          aiActive={session.leftTab === 'ai'}
           prevSlug={problem.prevSlug}
           nextSlug={problem.nextSlug}
           running={session.running}
           submitting={session.submitting}
+          submitDisabled={!session.isHydrated}
           onOpenDrawer={() => session.setDrawerOpen(true)}
           onNavigate={goToProblem}
           onRandom={session.handleRandomNav}
           onRun={session.handleRun}
           onStop={session.handleStop}
           onSubmit={session.handleSubmit}
+          onToggleAi={() => {
+            session.setLeftTab(session.leftTab === 'ai' ? 'statement' : 'ai');
+            if (isMobile) session.changeMobileView('statement');
+            else if (isTablet) session.setTabletView('statement');
+          }}
           mobileMenuRef={mobileMenuRef}
         />
         <ProblemDrawer
@@ -224,7 +273,13 @@ export function ProblemWorkspacePage() {
       <main className={styles.body} data-focus-mode={focusMode} aria-label="Không gian làm bài">
         {isMobile ? (
           <>
-            <Tabs.Content value="statement" className={styles.view} tabIndex={-1}>
+            <Tabs.Content
+              value="statement"
+              className={styles.view}
+              tabIndex={-1}
+              forceMount
+              hidden={session.mobileView !== 'statement'}
+            >
               {statement}
             </Tabs.Content>
             <Tabs.Content value="editor" className={styles.view} tabIndex={-1}>
@@ -236,7 +291,13 @@ export function ProblemWorkspacePage() {
           </>
         ) : isTablet ? (
           <>
-            <Tabs.Content value="statement" className={styles.view} tabIndex={-1}>
+            <Tabs.Content
+              value="statement"
+              className={styles.view}
+              tabIndex={-1}
+              forceMount
+              hidden={focusMode || session.tabletView !== 'statement'}
+            >
               {statement}
             </Tabs.Content>
             <Tabs.Content value="code" className={styles.view} tabIndex={-1}>
@@ -248,7 +309,7 @@ export function ProblemWorkspacePage() {
             key={compactDesktop ? 'compact' : 'wide'}
             direction="horizontal"
             storageKey="mlab_split_h"
-            defaultRatio={compactDesktop ? 0.4 : 0.42}
+            defaultRatio={compactDesktop ? 0.43 : 0.46}
             minRatio={0.25}
             maxRatio={0.65}
             first={statement}
@@ -257,20 +318,16 @@ export function ProblemWorkspacePage() {
         )}
       </main>
 
-      <StatusBar
-        draft={session.draftState}
-        cursor={session.cursor}
-        durationMs={session.runResult?.durationMs}
-      />
       <ShortcutsDialog
         open={session.shortcutsOpen}
         onOpenChange={session.setShortcutsOpen}
         onCloseAutoFocus={restoreDialogFocus}
       />
       <SubmissionDialog
+        open={session.subDetailOpen}
         submission={session.selectedSubmission}
         loading={session.loadingSubDetail}
-        onClose={() => session.setSelectedSubmission(null)}
+        onClose={session.closeSubmissionDetail}
         onLoad={session.loadSubmission}
         onCloseAutoFocus={restoreDialogFocus}
       />

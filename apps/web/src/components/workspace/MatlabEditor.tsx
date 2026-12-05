@@ -173,6 +173,9 @@ function createBaseTheme(fontSize: number) {
       outline: '2px solid var(--focus-ring)',
       outlineOffset: '-2px',
     },
+    '.cm-scroller': {
+      fontFamily: 'var(--font-mono)',
+    },
     '.cm-content': {
       fontFamily: 'var(--font-mono)',
       lineHeight: '1.55',

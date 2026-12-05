@@ -44,6 +44,7 @@
 }
 
 .verdictTitle {
+  font-family: var(--font-heading);
   font-size: var(--text-h3-size);
   line-height: var(--text-h3-lh);
   font-weight: 700;

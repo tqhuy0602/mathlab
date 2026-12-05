@@ -28,6 +28,7 @@ export function useWorkspaceShortcuts({
   // Global keyboard shortcuts (SPEC 12)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
       const target = e.target as HTMLElement | null;
       const inInput =
         target &&

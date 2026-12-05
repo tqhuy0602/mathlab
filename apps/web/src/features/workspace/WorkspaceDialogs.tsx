@@ -88,23 +88,32 @@ export function ShortcutsDialog({
 }
 
 export function SubmissionDialog({
+  open,
   submission,
   loading,
   onClose,
   onLoad,
   onCloseAutoFocus,
 }: {
+  open: boolean;
   submission: Submission | null;
   loading: boolean;
   onClose: () => void;
   onLoad: (submission: Submission) => void;
   onCloseAutoFocus: (event: Event) => void;
 }) {
+  const submittedFiles = submission
+    ? [
+        ['main.m', submission.code] as const,
+        ...Object.entries(submission.files).sort(([a], [b]) => a.localeCompare(b)),
+      ]
+    : [];
+
   return (
     <Dialog.Root
-      open={submission !== null || loading}
-      onOpenChange={(open) => {
-        if (!open) onClose();
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose();
       }}
     >
       <Dialog.Content
@@ -134,9 +143,16 @@ export function SubmissionDialog({
                     Mở trong trình soạn thảo
                   </Button>
                 </div>
-                <pre className={styles.submittedCode} tabIndex={0}>
-                  {submission.code}
-                </pre>
+                {submittedFiles.map(([filename, content]) => (
+                  <div key={filename} className={styles.submittedFileBlock}>
+                    {submittedFiles.length > 1 && (
+                      <div className={styles.submittedFileName}>{filename}</div>
+                    )}
+                    <pre className={styles.submittedCode} tabIndex={0}>
+                      {content || '(Trống)'}
+                    </pre>
+                  </div>
+                ))}
               </section>
             </div>
           )
