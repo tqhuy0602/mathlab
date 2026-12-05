@@ -4,6 +4,17 @@
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },
     "typecheck": { "dependsOn": ["^typecheck"] },
     "test": { "dependsOn": ["^build"] },
-    "dev": { "cache": false, "persistent": true }
+    "dev": { "cache": false, "persistent": true },
+    "@mlab/api#dev": {
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": [
+        "AI_TUTOR_MODE",
+        "GEMINI_API_KEY",
+        "GEMINI_MODEL",
+        "OPENAI_API_KEY",
+        "OPENAI_MODEL"
+      ]
+    }
   }
 }

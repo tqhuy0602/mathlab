@@ -1,0 +1,9 @@
+node_modules
+.git
+.turbo
+.pnpm-store
+.ai-coordination
+apps/api/data
+apps/web/dist
+*.log
+.DS_Store
