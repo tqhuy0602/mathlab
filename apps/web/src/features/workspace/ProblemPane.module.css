@@ -56,15 +56,15 @@
 }
 
 .tabBtn[data-state='active'] > .iconDesc {
-  color: #3b82f6;
+  color: var(--link);
 }
 
 .tabBtn[data-state='active'] > .iconSol {
-  color: #f59e0b;
+  color: var(--warn);
 }
 
 .tabBtn[data-state='active'] > .iconSub {
-  color: #38bdf8;
+  color: var(--code-builtin);
 }
 
 .tabBtn[data-state='active'] > .iconAi {
@@ -72,15 +72,15 @@
 }
 
 .iconDesc {
-  color: #3b82f6;
+  color: var(--link);
 }
 
 .iconSol {
-  color: #f59e0b;
+  color: var(--warn);
 }
 
 .iconSub {
-  color: #38bdf8;
+  color: var(--code-builtin);
 }
 
 .iconAi {
@@ -306,7 +306,7 @@
 
 .accIconHint {
   flex: none;
-  color: #f59e0b;
+  color: var(--warn);
 }
 
 .accTitle {

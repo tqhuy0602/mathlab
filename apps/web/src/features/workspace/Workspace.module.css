@@ -1,22 +1,24 @@
 .root,
 .loading,
 .unavailable {
-  --ws-canvas: #eef2f6;
-  --ws-panel: #ffffff;
-  --ws-panel-head: #f5f7fa;
-  --ws-panel-sub: #fafbfd;
-  --ws-panel-border: #d8e1ec;
-  --ws-panel-hover: #edf2f8;
-  --ws-pill-bg: #ffffff;
-  --ws-pill-border: #d5dfeb;
-  --ws-gutter-pill: #c3cfde;
-  --ws-accent-green: #16a34a;
-  --ws-accent-green-bg: #16a34a18;
+  --ws-canvas: var(--bg);
+  --ws-panel: var(--surface-1);
+  --ws-panel-head: var(--surface-2);
+  --ws-panel-sub: color-mix(in srgb, var(--surface-2) 55%, var(--surface-1));
+  --ws-panel-border: var(--border);
+  --ws-panel-hover: color-mix(in srgb, var(--surface-2) 50%, var(--surface-3));
+  --ws-pill-bg: var(--surface-1);
+  --ws-pill-border: var(--border);
+  --ws-gutter-pill: var(--border-strong);
+  --ws-accent-green: var(--ok);
+  --ws-accent-green-bg: color-mix(in srgb, var(--ok) 11%, transparent);
   --ws-accent-violet: #7c3aed;
-  --ws-accent-violet-bg: #7c3aed1a;
-  --ws-accent-gold: #b45309;
-  --ws-accent-gold-bg: #f59e0b22;
-  --ws-shadow: 0 1px 3px #0f172a0a, 0 6px 20px #0f172a08;
+  --ws-accent-violet-bg: color-mix(in srgb, var(--ws-accent-violet) 10%, transparent);
+  --ws-accent-gold: var(--warn);
+  --ws-accent-gold-bg: color-mix(in srgb, var(--warn) 14%, transparent);
+  --ws-shadow:
+    0 1px 3px color-mix(in srgb, var(--text-1) 4%, transparent),
+    0 6px 20px color-mix(in srgb, var(--text-1) 3%, transparent);
   display: flex;
   width: 100%;
   height: 100dvh;
@@ -28,22 +30,22 @@
 :global([data-theme='dark']) .root,
 :global([data-theme='dark']) .loading,
 :global([data-theme='dark']) .unavailable {
-  --ws-canvas: #0b0e14;
-  --ws-panel: #131720;
-  --ws-panel-head: #1a202c;
-  --ws-panel-sub: #161b26;
-  --ws-panel-border: #252f40;
-  --ws-panel-hover: #232c3d;
-  --ws-pill-bg: #171c27;
-  --ws-pill-border: #273245;
-  --ws-gutter-pill: #38465e;
-  --ws-accent-green: #2cbb5d;
-  --ws-accent-green-bg: #2cbb5d1f;
+  --ws-canvas: var(--bg);
+  --ws-panel: var(--surface-1);
+  --ws-panel-head: var(--surface-2);
+  --ws-panel-sub: color-mix(in srgb, var(--surface-2) 55%, var(--surface-1));
+  --ws-panel-border: var(--border);
+  --ws-panel-hover: var(--surface-3);
+  --ws-pill-bg: color-mix(in srgb, var(--surface-1) 50%, var(--surface-2));
+  --ws-pill-border: var(--border);
+  --ws-gutter-pill: var(--border-strong);
+  --ws-accent-green: var(--ok);
+  --ws-accent-green-bg: color-mix(in srgb, var(--ok) 12%, transparent);
   --ws-accent-violet: #a78bfa;
-  --ws-accent-violet-bg: #8b5cf624;
-  --ws-accent-gold: #ffa116;
-  --ws-accent-gold-bg: #ffa11622;
-  --ws-shadow: 0 2px 12px #00000059;
+  --ws-accent-violet-bg: color-mix(in srgb, var(--ws-accent-violet) 14%, transparent);
+  --ws-accent-gold: var(--warn);
+  --ws-accent-gold-bg: color-mix(in srgb, var(--warn) 14%, transparent);
+  --ws-shadow: 0 2px 12px color-mix(in srgb, var(--scrim) 52%, transparent);
 }
 
 .topBar {
@@ -170,7 +172,7 @@
   background: var(--ws-pill-bg);
   border: 1px solid var(--ws-pill-border);
   overflow: hidden;
-  box-shadow: 0 1px 3px #0000001a;
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--scrim) 20%, transparent);
 }
 
 .runBtn,
@@ -457,7 +459,7 @@
 .body :global(.split-divider:hover)::before,
 .body :global(.split-divider:focus-visible)::before,
 .body :global(.split-divider-dragging)::before {
-  background: #1a8cff;
+  background: var(--focus-ring);
   opacity: 1;
 }
 

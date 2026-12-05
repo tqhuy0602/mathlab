@@ -62,19 +62,19 @@
 }
 
 .tabBtn[data-state='active'] > .iconCmd {
-  color: #10b981;
+  color: var(--ok);
 }
 
 .tabBtn[data-state='active'] > .iconFig {
-  color: #3b82f6;
+  color: var(--link);
 }
 
 .tabBtn[data-state='active'] > .iconWs {
-  color: #f59e0b;
+  color: var(--warn);
 }
 
 .tabBtn[data-state='active'] > .iconInput {
-  color: #06b6d4;
+  color: var(--code-builtin);
 }
 
 .iconGrade {
@@ -82,19 +82,19 @@
 }
 
 .iconCmd {
-  color: #10b981;
+  color: var(--ok);
 }
 
 .iconFig {
-  color: #3b82f6;
+  color: var(--link);
 }
 
 .iconWs {
-  color: #f59e0b;
+  color: var(--warn);
 }
 
 .iconInput {
-  color: #06b6d4;
+  color: var(--code-builtin);
 }
 
 .quietEmpty {

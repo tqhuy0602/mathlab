@@ -1,65 +1,58 @@
 .shell {
-  --a-text: #101b36;
-  --a-muted: #465873;
-  --a-surface: #ffffff;
-  --a-soft: #f6f9ff;
-  --a-border: #dce5f2;
-  --a-track: #e3e8ef;
-  --a-blue: #0756bf;
-  --a-blue-bg: #e5efff;
+  --a-text: var(--text-1);
+  --a-muted: var(--text-2);
+  --a-surface: var(--surface-1);
+  --a-soft: color-mix(in srgb, var(--link-soft) 45%, var(--surface-1));
+  --a-border: var(--border);
+  --a-track: var(--surface-3);
+  --a-blue: var(--link);
+  --a-blue-bg: var(--link-soft);
   --a-purple: #5c37d4;
-  --a-purple-bg: #eee9ff;
-  --a-green: #07684e;
-  --a-green-bg: #e6f5ee;
-  --a-amber: #895002;
-  --a-amber-bg: #fff4db;
-  --a-error: #a42121;
-  --a-error-bg: #fcecec;
-  --a-neutral: #eef1f5;
-  --a-fade: #f0f5ff;
-  --a-shadow: 0 6px 20px #1c366e10, 0 2px 5px #1c366e09;
+  --a-purple-bg: color-mix(in srgb, var(--a-purple) 12%, var(--surface-1));
+  --a-green: var(--ok);
+  --a-green-bg: var(--ok-soft);
+  --a-amber: var(--warn);
+  --a-amber-bg: var(--warn-soft);
+  --a-error: var(--bad);
+  --a-error-bg: var(--bad-soft);
+  --a-neutral: var(--surface-2);
+  --a-fade: color-mix(in srgb, var(--link-soft) 80%, var(--surface-1));
+  --a-shadow:
+    0 6px 20px color-mix(in srgb, var(--scrim) 13%, transparent),
+    0 2px 5px color-mix(in srgb, var(--scrim) 7%, transparent);
   --a-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   color: var(--a-text);
-  background: linear-gradient(180deg, #d9eaff 0, #eef5ff 335px, #f6f9fd 100%);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--link) 15%, var(--surface-1)) 0,
+    var(--a-fade) 335px,
+    var(--a-soft) 100%
+  );
 }
 
 :global([data-theme='dark']) .shell {
-  --a-text: #eff5ff;
-  --a-muted: #b9c9e0;
-  --a-surface: #17243a;
-  --a-soft: #1b2b43;
-  --a-border: #334762;
-  --a-track: #354762;
-  --a-blue: #a2caff;
-  --a-blue-bg: #253d61;
+  --a-text: var(--text-1);
+  --a-muted: var(--text-2);
+  --a-surface: var(--surface-2);
+  --a-soft: color-mix(in srgb, var(--link) 10%, var(--surface-2));
+  --a-border: var(--border-strong);
+  --a-track: var(--border-strong);
+  --a-blue: var(--link-hover);
+  --a-blue-bg: color-mix(in srgb, var(--link) 20%, var(--surface-2));
   --a-purple: #cfbaff;
-  --a-purple-bg: #382e58;
-  --a-green: #9ae8c8;
-  --a-green-bg: #1b433e;
-  --a-amber: #ffcd82;
-  --a-amber-bg: #4a3923;
-  --a-error: #ffc0c0;
-  --a-error-bg: #502b39;
-  --a-neutral: #27364d;
-  --a-fade: #15253a;
-  --a-shadow: 0 8px 22px #0004;
-  background: linear-gradient(180deg, #132848, #15253a 330px, #101a2b);
+  --a-purple-bg: color-mix(in srgb, var(--a-purple) 18%, var(--surface-2));
+  --a-green: var(--ok);
+  --a-green-bg: var(--ok-soft);
+  --a-amber: var(--warn);
+  --a-amber-bg: var(--warn-soft);
+  --a-error: var(--bad);
+  --a-error-bg: var(--bad-soft);
+  --a-neutral: var(--surface-3);
+  --a-fade: color-mix(in srgb, var(--link-soft) 70%, var(--surface-1));
+  --a-shadow: 0 8px 22px color-mix(in srgb, var(--scrim) 39%, transparent);
+  background: linear-gradient(180deg, var(--link-soft), var(--a-fade) 330px, var(--bg));
 }
 
-.shell :global(.top-nav) {
-  --navbar-height: 64px;
-}
-.shell :global(.top-nav-inner) {
-  max-width: 1410px;
-}
-.shell :global(.top-nav-premium-active) {
-  background: linear-gradient(135deg, #965204, #ad5804);
-  color: white;
-}
-.shell :global(.top-nav-premium-active:hover) {
-  background: #8f4805;
-  color: white;
-}
 .shell .page {
   max-width: none;
   padding: 0;
@@ -194,7 +187,7 @@
 .primaryButton {
   background: linear-gradient(180deg, #0865d9, #0053bf);
   color: #fff;
-  box-shadow: 0 4px 10px #0053c72b;
+  box-shadow: 0 4px 10px color-mix(in srgb, var(--link) 17%, transparent);
 }
 .primaryButton:hover {
   background: #004aaa;
@@ -363,8 +356,8 @@
   width: min(236px, calc(100% - 20px));
   padding: 8px 10px;
   border-radius: 8px;
-  background: #182b4d;
-  color: #fff;
+  background: var(--text-1);
+  color: var(--surface-1);
   box-shadow: var(--a-shadow);
   font-size: 12px;
   line-height: 1.45;
@@ -689,7 +682,7 @@
   background: #a6c7ef;
 }
 .activityLegend span + span i {
-  background: #07866a;
+  background: var(--ok);
 }
 .activityWrap {
   position: relative;
@@ -739,7 +732,7 @@
   background: #a6c7ef;
 }
 .accepted {
-  background: #07866a;
+  background: var(--ok);
 }
 .activity[data-overlay='false'] .submissions {
   inset-inline-end: 50%;
@@ -758,8 +751,8 @@
   padding: 6px 9px;
   border-radius: 8px;
   pointer-events: none;
-  background: #182b4d;
-  color: #fff;
+  background: var(--text-1);
+  color: var(--surface-1);
   box-shadow: var(--a-shadow);
   font-size: 11px;
   text-align: center;

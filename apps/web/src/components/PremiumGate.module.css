@@ -100,8 +100,7 @@
 }
 
 .upgradeBtn {
-  --brand: #b45309;
-  --brand-hover: #92400e;
-  --brand-active: #78350f;
-  --on-brand: #ffffff;
+  --brand: var(--warn);
+  --brand-hover: color-mix(in srgb, var(--warn) 85%, var(--text-1));
+  --brand-active: color-mix(in srgb, var(--warn) 72%, var(--text-1));
 }

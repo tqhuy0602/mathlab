@@ -78,7 +78,7 @@ main.roomShell {
 .qPillActive {
   border-color: var(--link);
   background: var(--link);
-  color: #fff;
+  color: var(--surface-1);
 }
 
 .qWeight {

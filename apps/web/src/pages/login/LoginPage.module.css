@@ -1,20 +1,20 @@
 .page {
-  --login-page-start: #f8fafe;
-  --login-page-end: #e7eef8;
-  --login-panel: #ffffff;
-  --login-input: #ffffff;
-  --login-ink: #101b30;
-  --login-muted: #52627a;
-  --login-border: #dde7f3;
+  --login-page-start: var(--bg);
+  --login-page-end: var(--link-soft);
+  --login-panel: var(--surface-1);
+  --login-input: var(--surface-1);
+  --login-ink: var(--text-1);
+  --login-muted: var(--text-2);
+  --login-border: var(--border);
   --login-focus: #63d6ff;
   --login-focus-ring: rgba(99, 214, 255, 0.16);
-  --login-accent: #0f6bff;
-  --login-error: #b42318;
+  --login-accent: var(--link);
+  --login-error: var(--bad);
   --login-primary: #0f6bff;
   --login-primary-end: #114bff;
-  --login-wave-start: #e9f2ff;
+  --login-wave-start: var(--link-soft);
   --login-wave-end: #d6e9ff;
-  --login-theme-bg: #ffffff;
+  --login-theme-bg: var(--surface-1);
   --login-theme-shadow: 0 4px 12px rgba(16, 47, 97, 0.08);
   min-height: 100svh;
   display: grid;
@@ -26,20 +26,19 @@
 }
 
 :global(:root[data-theme='dark']) .page {
-  --login-page-start: #0b1322;
-  --login-page-end: #0f1a2e;
-  --login-panel: #111c2d;
-  --login-input: #172438;
-  --login-ink: #edf4ff;
-  --login-muted: #b7c6da;
-  --login-border: #2c3f59;
-  --login-focus: #63d6ff;
+  --login-page-start: var(--bg);
+  --login-page-end: color-mix(in srgb, var(--link-soft) 65%, var(--bg));
+  --login-panel: var(--surface-1);
+  --login-input: var(--surface-2);
+  --login-ink: var(--text-1);
+  --login-muted: var(--text-2);
+  --login-border: var(--border);
   --login-focus-ring: rgba(99, 214, 255, 0.22);
-  --login-accent: #7cc4ff;
-  --login-error: #ffaba4;
-  --login-wave-start: #1c355c;
+  --login-accent: var(--link);
+  --login-error: var(--bad);
+  --login-wave-start: var(--link-soft);
   --login-wave-end: #29518a;
-  --login-theme-bg: #18263a;
+  --login-theme-bg: var(--surface-2);
   --login-theme-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
 }
 
@@ -87,7 +86,7 @@
   width: 380px;
   height: 220px;
   border-radius: 999px;
-  background: radial-gradient(ellipse at 50% 50%, #63d6ff 0%, rgba(99, 214, 255, 0.45) 48%, transparent 78%);
+  background: radial-gradient(ellipse at 50% 50%, var(--login-focus) 0%, rgba(99, 214, 255, 0.45) 48%, transparent 78%);
   filter: blur(52px);
   opacity: 0.78;
   transform: rotate(-18deg);
@@ -379,7 +378,7 @@
 }
 
 .fields .input:hover {
-  border-color: #a9c9ff;
+  border-color: color-mix(in srgb, var(--link) 42%, var(--border));
 }
 
 .fields :global(.ui-input-wrap):focus-within .input {
@@ -673,7 +672,7 @@
 }
 
 .selectInput:hover {
-  border-color: #a9c9ff;
+  border-color: color-mix(in srgb, var(--link) 42%, var(--border));
 }
 
 .selectInput:focus {
@@ -874,21 +873,21 @@
 .statusBanner[data-tone='pending'] {
   background: rgba(245, 158, 11, 0.1);
   border-color: rgba(245, 158, 11, 0.32);
-  color: #92400e;
+  color: var(--warn);
 }
 
 :global(:root[data-theme='dark']) .statusBanner[data-tone='pending'] {
-  color: #fcd34d;
+  color: var(--warn);
 }
 
 .statusBanner[data-tone='approved'] {
   background: rgba(16, 185, 129, 0.12);
   border-color: rgba(16, 185, 129, 0.35);
-  color: #065f46;
+  color: var(--ok);
 }
 
 :global(:root[data-theme='dark']) .statusBanner[data-tone='approved'] {
-  color: #6ee7b7;
+  color: var(--ok);
 }
 
 .statusBanner[data-tone='rejected'] {
