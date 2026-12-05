@@ -56,3 +56,18 @@ Before/after: `screenshots/compare/*.png` (9 key screens).
 - Editor runtime-error markers only for single-file runs (engine reports line/col without file name).
 - Not in scope (needs product approval): dashboard `/`, real exam room, plans, cheatsheet, profile heatmap/badges, Free/Plus/Pro tiers.
 - No ESLint config and no committed web unit tests; Playwright checks live in `tools/ui-snap/` (not yet in CI).
+
+## Round 2 — Premium/Exam/Analytics QA (Claude + Codex + Antigravity) — 2026-12-05
+| Item | Owner | Result |
+|---|---|---|
+| /premium VietQR card overflowed at 360–390px | Codex | FIXED — single column < 768px, wrapping |
+| Exam/Analytics overrode global `.top-nav*` (nav jumped between pages) | Codex | FIXED — overrides removed; PRO pill in `layout.css` with tokens |
+| First-login step 2 "Hồ sơ" unreachable | Codex | FIXED — `FirstLoginPage` keeps flow during submit |
+| Exam rubric showed criterion points on /10 scale | Codex | FIXED — scaled to question weight (`0,25đ … 2,5đ`) |
+| Builtin AI Tutor chat generic | Codex | IMPROVED — syntax fragments (`a:b:c`, `.*`…), VN intents, quotes code lines; 6 new API tests |
+| Hard-coded hex in web CSS/TSX | Antigravity | 508 → 251 app-wide (rest: brand hero gradients, purple accent, QR white) |
+| Premium hero had no illustration | Antigravity (image) + Claude | DONE — `assets/premium/hero-illustration.webp` (≥1024px) |
+| `tools/ui-snap/flows.py` | Claude | +9 checks: premium request → admin approve, AI Tutor, exam run/submit/score, analytics; `BASE_URL` env |
+
+Validation: turbo typecheck+test `--force` 10/10 (engine 235, checks 315, api 56, web 12); `flows.py` 25/25 on a fresh DB; 56-page sweep 0 errors / 0 overflow.
+Known/left: nav label for Free users is now "Premium" on every page (was "Nâng cấp Premium" only on /problems); login rate limit (20/15 min/IP) trips repeated QA scripts — restart API between runs.
